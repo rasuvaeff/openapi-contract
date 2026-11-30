@@ -201,9 +201,6 @@ final readonly class ParameterCodec
      */
     private function delimitedQuery(string $name, array $value, string $delimiter, string $wireDelimiter): string
     {
-        if (!array_is_list($value)) {
-            throw new \InvalidArgumentException('Delimited query parameters require an array value');
-        }
         foreach ($value as $item) {
             // The style has no escape for its own separator: an item carrying
             // one would come back as two on parse.
