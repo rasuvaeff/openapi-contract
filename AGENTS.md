@@ -166,7 +166,7 @@ loop in `MessageReading`). What is left falls into the classes below; a new
 survivor outside them is a test to write, not a class to add.
 
 - Dead guards, reachable only by a hand-built value or never: the
-  `\LogicException` shape checks (`Contract` usort, `DocumentCompiler` regex
+  `\LogicException` shape checks (`DocumentCompiler` regex
   failures, `ResponseSelector` empty key, `JsonPointerResolver` deferred
   reference), the unreachable arms of `SchemaValidator::isSpuriousAdditionalProperties()`
   (`args()['properties']` is always a list, the error's schema is always the
