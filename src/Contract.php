@@ -37,6 +37,7 @@ use Rasuvaeff\OpenApiContract\Internal\Validation\ResponseValidator;
  *     flows?: array<'authorizationCode'|'clientCredentials'|'implicit'|'password', CompiledOAuthFlow>,
  *     openIdConnectUrl?: non-empty-string,
  * }
+ * @psalm-type MatchCandidate = array{0: Operation, 1: array<string, string>, 2: int, 3: int, 4: string, 5: int}
  *
  * @api
  */
@@ -314,22 +315,16 @@ final readonly class Contract
             }
             $candidates[] = [$operation, $matched, substr_count($operation->path, '{'), strlen($route), $route, $baseIndex];
         }
-        /** @var list<array{0: Operation, 1: array<string, string>, 2: int, 3: int, 4: string, 5: int}> $candidates */
-        usort($candidates, static function (array $a, array $b): int {
-            $aRoute = $a[4] ?? null;
-            $bRoute = $b[4] ?? null;
-            $aOperation = $a[0] ?? null;
-            $bOperation = $b[0] ?? null;
-            if (!is_string($aRoute) || !is_string($bRoute) || !$aOperation instanceof Operation || !$bOperation instanceof Operation) {
-                throw new \LogicException('Operation match candidate has an invalid shape');
-            }
-
-            return ($a[2] <=> $b[2])
-                ?: ($a[5] <=> $b[5])
-                ?: ($b[3] <=> $a[3])
-                ?: strcmp($aRoute, $bRoute)
-                ?: strcmp($aOperation->key, $bOperation->key);
-        });
+        /**
+         * @param MatchCandidate $a
+         * @param MatchCandidate $b
+         */
+        $compare = static fn(array $a, array $b): int => ($a[2] <=> $b[2])
+            ?: ($a[5] <=> $b[5])
+            ?: ($b[3] <=> $a[3])
+            ?: strcmp($a[4], $b[4])
+            ?: strcmp($a[0]->key, $b[0]->key);
+        usort($candidates, $compare);
         if ($candidates === []) {
             return [null, $serverMismatch];
         }
