@@ -88,7 +88,11 @@ final readonly class MultipartBodyDecoder
         if (preg_match('/(?:^|;)\s*boundary=(?:"([^"]+)"|([^;\s]+))/i', $contentType, $match) !== 1) {
             throw new BodyDecodingFailed('Multipart request body has no boundary');
         }
-        $boundary = $match[1] !== '' ? $match[1] : $match[2];
+        // The quoted and bare alternatives are exclusive: PCRE fills a
+        // capture group it skipped below the one that matched with `''` and
+        // leaves a trailing one out of the array, so whichever group
+        // participated holds the boundary.
+        $boundary = $match[2] ?? $match[1];
         if (strlen($boundary) > 70 || preg_match("/^[0-9A-Za-z'()+_,.\/:=? -]+$/", $boundary) !== 1) {
             throw new BodyDecodingFailed('Multipart request boundary is invalid');
         }
@@ -171,7 +175,7 @@ final readonly class MultipartBodyDecoder
             || preg_match('/(?:^|;)\s*name=(?:"([^"]+)"|([^;\s]+))/i', $disposition, $match) !== 1) {
             throw new BodyDecodingFailed('Multipart request part requires Content-Disposition form-data with a name');
         }
-        $name = $match[1] !== '' ? $match[1] : $match[2];
+        $name = $match[2] ?? $match[1];
         if ($name === '') {
             throw new BodyDecodingFailed('Multipart request part name must not be empty');
         }

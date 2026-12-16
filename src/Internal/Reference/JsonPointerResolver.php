@@ -445,7 +445,13 @@ final class JsonPointerResolver
             }
             /** @var mixed $reference */
             $reference = $branch['$ref'] ?? null;
-            if (!is_string($reference) || str_starts_with($reference, '#/$defs/') || $this->defs === null) {
+            // Null-ness is asked of a local copy, not the property: whether
+            // the property is still narrowed here after the resolutions below
+            // run differs between analyzers, and the null-check at the
+            // registration has to stay a live question for both — the
+            // resolutions in between save and restore the map.
+            $defs = $this->defs;
+            if (!is_string($reference) || str_starts_with($reference, '#/$defs/') || $defs === null) {
                 $branches[$index] = $this->resolveIn($branch, $file, $referenceDepth, inSchema: true, schemaDepth: $schemaDepth);
 
                 continue;
@@ -460,8 +466,11 @@ final class JsonPointerResolver
             if (is_array($target)) {
                 // Resolved and remembered under its target — the def is that
                 // memory, so the branch costs a reference and not a copy.
+                // The map was non-null on entry, but the resolutions in
+                // between save and restore it, so it is narrowed again
+                // rather than assumed.
                 $name = $this->defName($targetFile, $fragment);
-                if (!array_key_exists($name, $this->defs)) {
+                if ($this->defs !== null && !array_key_exists($name, $this->defs)) {
                     $this->defs[$name] = $this->shared[$targetFile . $fragment] ?? $target;
                 }
                 $target = new DeferredReference($reference, $name, array_intersect_key($target, self::DEFERRED_SHAPE_KEYWORDS));
