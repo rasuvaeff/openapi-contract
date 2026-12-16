@@ -445,7 +445,13 @@ final class JsonPointerResolver
             }
             /** @var mixed $reference */
             $reference = $branch['$ref'] ?? null;
-            if (!is_string($reference) || str_starts_with($reference, '#/$defs/') || $this->defs === null) {
+            // Null-ness is asked of a local copy, not the property: whether
+            // the property is still narrowed here after the resolutions below
+            // run differs between analyzers, and the null-check at the
+            // registration has to stay a live question for both — the
+            // resolutions in between save and restore the map.
+            $defs = $this->defs;
+            if (!is_string($reference) || str_starts_with($reference, '#/$defs/') || $defs === null) {
                 $branches[$index] = $this->resolveIn($branch, $file, $referenceDepth, inSchema: true, schemaDepth: $schemaDepth);
 
                 continue;
