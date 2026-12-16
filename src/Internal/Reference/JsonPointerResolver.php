@@ -460,8 +460,11 @@ final class JsonPointerResolver
             if (is_array($target)) {
                 // Resolved and remembered under its target — the def is that
                 // memory, so the branch costs a reference and not a copy.
+                // The map was non-null on entry, but the resolutions in
+                // between save and restore it, so it is narrowed again
+                // rather than assumed.
                 $name = $this->defName($targetFile, $fragment);
-                if (!array_key_exists($name, $this->defs)) {
+                if ($this->defs !== null && !array_key_exists($name, $this->defs)) {
                     $this->defs[$name] = $this->shared[$targetFile . $fragment] ?? $target;
                 }
                 $target = new DeferredReference($reference, $name, array_intersect_key($target, self::DEFERRED_SHAPE_KEYWORDS));
