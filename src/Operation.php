@@ -34,14 +34,20 @@ use Rasuvaeff\OpenApiContract\Internal\Response\SelectedResponse;
  * the status code — as PHP reads it, so `"200"` is `int 200` — by the
  * `NXX` range, or by `default`.
  *
+ * `CompiledParameter` with `in: 'querystring'` (OAS 3.2) is the whole query
+ * string as one value: `content` holds its one Media Type Object, `schema`
+ * repeats the schema declared there, and `style`, `explode` and `allowReserved` hold
+ * their defaults and mean nothing.
+ *
  * @psalm-type CompiledParameter = array{
  *     name: non-empty-string,
- *     in: 'path'|'query'|'header'|'cookie',
+ *     in: 'path'|'query'|'header'|'cookie'|'querystring',
  *     required: bool,
  *     style: string,
  *     explode: bool,
  *     allowReserved: bool,
  *     schema: array<string, mixed>,
+ *     content?: array<string, array<string, mixed>>,
  *     specPointer: non-empty-string,
  *     description?: string,
  *     example?: mixed,

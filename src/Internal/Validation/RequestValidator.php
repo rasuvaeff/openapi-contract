@@ -42,6 +42,9 @@ final readonly class RequestValidator
      */
     private ParameterCodec $cookieParameters;
 
+    /** `style: cookie` (OAS 3.2): the same pairs, and the value as it travels. */
+    private ParameterCodec $rawCookieParameters;
+
     private SchemaValueDecoder $values;
 
     private FormUrlencodedBodyDecoder $forms;
@@ -60,6 +63,7 @@ final readonly class RequestValidator
         $this->parameters = new ParameterCodec();
         $this->headerParameters = new ParameterCodec(percentEncoded: false);
         $this->cookieParameters = new ParameterCodec(pairSeparator: ';');
+        $this->rawCookieParameters = new ParameterCodec(percentEncoded: false, pairSeparator: ';');
         $this->values = new SchemaValueDecoder();
         $this->forms = new FormUrlencodedBodyDecoder();
         $this->multipart = new MultipartBodyDecoder(schemas: $this->schemas);
@@ -94,22 +98,23 @@ final readonly class RequestValidator
             }
 
             try {
-                $parsed = $this->codecFor($parameter['in'])->parse(
-                    name: $parameter['name'],
-                    wire: $wire,
-                    style: $this->style($parameter['style']),
-                    explode: $parameter['explode'],
-                    kind: $this->kind($parameter['schema']),
-                );
                 /** @var mixed $value */
-                $value = $this->values->coerce($parsed, $parameter['schema']);
+                $value = $parameter['in'] === 'querystring'
+                    ? $this->queryStringValue($parameter, $wire)
+                    : $this->values->coerce($this->codecFor($parameter)->parse(
+                        name: $parameter['name'],
+                        wire: $wire,
+                        style: $this->style($parameter['style']),
+                        explode: $parameter['explode'],
+                        kind: $this->kind($parameter['schema']),
+                    ), $parameter['schema']);
                 if (!$this->schemas->isValid($value, $parameter['schema'], $dialect)) {
                     $violations[] = new Violation(
                         code: 'request.parameter.schema',
                         operation: $matched->operation->key,
                         location: $parameter['in'],
                         instancePath: $parameter['name'],
-                        specPointer: $pointer . '/schema',
+                        specPointer: $pointer . $this->schemaField($parameter),
                         expected: $parameter['schema'],
                         actual: $value,
                         message: sprintf('%s parameter "%s" does not match its schema', ucfirst($parameter['in']), $parameter['name']),
@@ -132,7 +137,7 @@ final readonly class RequestValidator
                     actual: $wire,
                     message: sprintf('%s parameter "%s" occurs more than once', ucfirst($parameter['in']), $parameter['name']),
                 );
-            } catch (\InvalidArgumentException) {
+            } catch (\InvalidArgumentException|BodyDecodingFailed|\JsonException) {
                 $violations[] = new Violation(
                     code: 'request.parameter.serialization',
                     operation: $matched->operation->key,
@@ -159,7 +164,42 @@ final readonly class RequestValidator
             'header' => $this->headerWire($parameter, $request),
             'query' => $this->queryWire($parameter, $matched, $query),
             'cookie' => $this->cookieWire($parameter, $matched, $request->getHeaderLine('Cookie')),
+            // An empty query and an absent one are the same string in PSR-7.
+            'querystring' => $request->getUri()->getQuery() === '' ? null : $request->getUri()->getQuery(),
         };
+    }
+
+    /**
+     * The whole query string as one value of the media type `content`
+     * declares. `+` is a space in a form and nowhere else.
+     *
+     * @param CompiledParameter $parameter
+     * @throws BodyDecodingFailed|\JsonException
+     */
+    private function queryStringValue(array $parameter, string $query): mixed
+    {
+        $schema = $parameter['schema'];
+        foreach ($parameter['content'] ?? [] as $mediaType => $definition) {
+            if (MediaType::isJson($mediaType)) {
+                return json_decode(rawurldecode($query), depth: 64, flags: JSON_THROW_ON_ERROR);
+            }
+            if ($schema !== [] && MediaType::normalize($mediaType) === 'application/x-www-form-urlencoded') {
+                /** @var array<string, mixed> $encoding `DocumentCompiler` has checked the shape */
+                $encoding = $definition['encoding'] ?? [];
+
+                return $this->forms->decode($query, $schema, $encoding);
+            }
+        }
+
+        return rawurldecode($query);
+    }
+
+    /** @param CompiledParameter $parameter */
+    private function schemaField(array $parameter): string
+    {
+        $mediaType = array_key_first($parameter['content'] ?? []);
+
+        return ($mediaType === null ? '' : '/content/' . $this->escape($mediaType)) . '/schema';
     }
 
     /**
@@ -199,13 +239,16 @@ final readonly class RequestValidator
      * A cookie keeps the percent-decoding a header loses: every SAPI decodes
      * `$_COOKIE`, so an encoded cookie value is one the application receives
      * decoded too, and reading it raw would disagree with the server the way
-     * decoding a header disagrees with the client.
+     * decoding a header disagrees with the client. `style: cookie` is the
+     * document saying otherwise.
+     *
+     * @param CompiledParameter $parameter
      */
-    private function codecFor(string $in): ParameterCodec
+    private function codecFor(array $parameter): ParameterCodec
     {
-        return match ($in) {
+        return match ($parameter['in']) {
             'header' => $this->headerParameters,
-            'cookie' => $this->cookieParameters,
+            'cookie' => $parameter['style'] === 'cookie' ? $this->rawCookieParameters : $this->cookieParameters,
             default => $this->parameters,
         };
     }
@@ -257,15 +300,15 @@ final readonly class RequestValidator
             if (($parameter['schema']['additionalProperties'] ?? true) !== false) {
                 $foreign = $this->siblingNames($matched, $parameter);
 
-                return $this->filterPairs($wire, static fn(string $key): bool => !in_array($key, $foreign, strict: true), ';');
+                return $this->filterPairs($wire, static fn(string $key): bool => !in_array($key, $foreign, strict: true), ';', $parameter['style'] !== 'cookie');
             }
 
             $properties = $this->propertyNames($parameter['schema']);
 
-            return $this->filterPairs($wire, static fn(string $key): bool => in_array($key, $properties, strict: true), ';');
+            return $this->filterPairs($wire, static fn(string $key): bool => in_array($key, $properties, strict: true), ';', $parameter['style'] !== 'cookie');
         }
 
-        return $this->filterPairs($wire, static fn(string $key): bool => $key === $parameter['name'], ';');
+        return $this->filterPairs($wire, static fn(string $key): bool => $key === $parameter['name'], ';', $parameter['style'] !== 'cookie');
     }
 
     /**
@@ -293,11 +336,12 @@ final readonly class RequestValidator
      * @param callable(string): bool $accept
      * @param non-empty-string $separator
      */
-    private function filterPairs(string $wire, callable $accept, string $separator = '&'): ?string
+    private function filterPairs(string $wire, callable $accept, string $separator = '&', bool $percentEncoded = true): ?string
     {
         $accepted = [];
         foreach (explode($separator, $wire) as $pair) {
-            $key = rawurldecode(explode('=', $pair, 2)[0]);
+            $key = explode('=', $pair, 2)[0];
+            $key = $percentEncoded ? rawurldecode($key) : $key;
             if ($accept($key)) {
                 $accepted[] = $pair;
             }
@@ -453,7 +497,7 @@ final readonly class RequestValidator
             'simple' => ParameterStyle::Simple,
             'label' => ParameterStyle::Label,
             'matrix' => ParameterStyle::Matrix,
-            'form' => ParameterStyle::Form,
+            'form', 'cookie' => ParameterStyle::Form,
             'spaceDelimited' => ParameterStyle::SpaceDelimited,
             'pipeDelimited' => ParameterStyle::PipeDelimited,
             'deepObject' => ParameterStyle::DeepObject,

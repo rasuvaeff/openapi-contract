@@ -206,7 +206,7 @@ final class SchemaValidator
         }
 
         $failures = [];
-        foreach ($this->leaves($error) as $leaf) {
+        foreach ($this->leaves($error, $dialect) as $leaf) {
             // Two branches of a union that both demand the member the value
             // lacks report the same leaf twice; once says it.
             $failures[implode('/', $leaf->path) . '#' . $leaf->keyword] ??= $leaf;
@@ -245,10 +245,10 @@ final class SchemaValidator
      *
      * @return list<SchemaFailure>
      */
-    private function leaves(ValidationError $error): array
+    private function leaves(ValidationError $error, SchemaDialect $dialect): array
     {
         $children = $this->subErrors($error);
-        $discriminated = $this->discriminate($error, $children);
+        $discriminated = $this->discriminate($error, $children, $dialect);
         if ($discriminated instanceof SchemaFailure) {
             return [$discriminated];
         }
@@ -261,7 +261,7 @@ final class SchemaValidator
 
         $leaves = [];
         foreach ($children as $child) {
-            $leaves = [...$leaves, ...$this->leaves($child)];
+            $leaves = [...$leaves, ...$this->leaves($child, $dialect)];
         }
 
         return $leaves;
@@ -434,7 +434,7 @@ final class SchemaValidator
      *         the failure that no branch is named, or null when the error is
      *         not a discriminated union or the value carries no discriminator
      */
-    private function discriminate(ValidationError $error, array $children): SchemaFailure|array|null
+    private function discriminate(ValidationError $error, array $children, SchemaDialect $dialect): SchemaFailure|array|null
     {
         $keyword = $error->keyword();
         if (($keyword !== 'oneOf' && $keyword !== 'anyOf') || $children === []) {
@@ -458,17 +458,29 @@ final class SchemaValidator
         }
         /** @var mixed $discriminatorValue */
         $discriminatorValue = $value->{$propertyName} ?? null;
-        if (!is_string($discriminatorValue)) {
+        /** @var mixed $default */
+        $default = $dialect === SchemaDialect::OpenApi32 ? $discriminator->defaultMapping ?? null : null;
+        if (!is_string($discriminatorValue) && !is_string($default)) {
             return null;
         }
         /** @var mixed $mapping */
         $mapping = $discriminator->mapping ?? null;
         /** @var mixed $mapped */
-        $mapped = $mapping instanceof \stdClass ? $mapping->{$discriminatorValue} ?? null : null;
-        $name = $this->componentName(is_string($mapped) ? $mapped : $discriminatorValue);
+        $mapped = $mapping instanceof \stdClass && is_string($discriminatorValue) ? $mapping->{$discriminatorValue} ?? null : null;
         /** @var mixed $branches */
         $branches = $schema->{$keyword} ?? null;
-        $index = is_array($branches) ? $this->branchIndex($branches, $name) : null;
+        $index = null;
+        // The value's own branch, then the one OAS 3.2 names for a value that
+        // is absent or has none.
+        /** @var mixed $target */
+        foreach ([is_string($mapped) ? $mapped : $discriminatorValue, $default] as $target) {
+            if ($index === null && is_string($target) && is_array($branches)) {
+                $index = $this->branchIndex($branches, $this->componentName($target));
+            }
+        }
+        if ($index === null && !is_string($discriminatorValue)) {
+            return null;
+        }
         if ($index === null) {
             return new SchemaFailure(
                 path: [...$this->dataPath($error), $propertyName],

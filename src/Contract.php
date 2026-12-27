@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\DocumentCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\DocumentNodes;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\OperationSchemas;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\PathItemOperations;
 use Rasuvaeff\OpenApiContract\Internal\Reference\DocumentGraph;
 use Rasuvaeff\OpenApiContract\Internal\Schema\SchemaValidator;
 use Rasuvaeff\OpenApiContract\Internal\Validation\RequestValidator;
@@ -24,6 +25,7 @@ use Rasuvaeff\OpenApiContract\Internal\Validation\ResponseValidator;
  *
  * @psalm-type CompiledOAuthFlow = array{
  *     authorizationUrl?: non-empty-string,
+ *     deviceAuthorizationUrl?: non-empty-string,
  *     tokenUrl?: non-empty-string,
  *     refreshUrl?: non-empty-string,
  *     scopes: array<string, string>,
@@ -34,7 +36,7 @@ use Rasuvaeff\OpenApiContract\Internal\Validation\ResponseValidator;
  *     in?: 'query'|'header'|'cookie',
  *     scheme?: non-empty-string,
  *     bearerFormat?: string,
- *     flows?: array<'authorizationCode'|'clientCredentials'|'implicit'|'password', CompiledOAuthFlow>,
+ *     flows?: array<'authorizationCode'|'clientCredentials'|'deviceAuthorization'|'implicit'|'password', CompiledOAuthFlow>,
  *     openIdConnectUrl?: non-empty-string,
  * }
  * @psalm-type MatchCandidate = array{0: Operation, 1: array<string, string>, 2: int, 3: int, 4: string, 5: int}
@@ -234,7 +236,7 @@ final readonly class Contract
     public function validateWebhook(string $name, RequestInterface $request, ?ResponseInterface $response = null): ValidationResult
     {
         $operations = $this->webhooks[$name] ?? null;
-        $method = strtoupper($request->getMethod());
+        $method = PathItemOperations::canonicalMethod($request->getMethod());
         if ($operations === null) {
             return $this->unknownWebhook($name, $method, sprintf('Webhook "%s" is not present in the OpenAPI document', $name));
         }
@@ -283,7 +285,7 @@ final readonly class Contract
      */
     private function matchWithDiagnostics(RequestInterface $request): array
     {
-        $method = strtoupper($request->getMethod());
+        $method = PathItemOperations::canonicalMethod($request->getMethod());
         // The URI's own path, not one parsed back out of the rendered URI:
         // `parse_url()` reads a scheme where a relative path's first segment
         // carries a colon, and answers with a different path than the request
@@ -371,7 +373,7 @@ final readonly class Contract
         // The path, not the URI: see unmatchedResult() — this message ends up
         // in the same logs, and a query string or userinfo is where a
         // credential travels.
-        return $this->match($request) ?? throw new UnknownOperation(sprintf('No operation matches %s %s', strtoupper($request->getMethod()), $request->getUri()->getPath()));
+        return $this->match($request) ?? throw new UnknownOperation(sprintf('No operation matches %s %s', PathItemOperations::canonicalMethod($request->getMethod()), $request->getUri()->getPath()));
     }
 
     public function validateRequest(RequestInterface $request): ValidationResult
@@ -491,8 +493,8 @@ final readonly class Contract
             instancePath: $path,
             specPointer: '/paths',
             expected: 'declared operation',
-            actual: strtoupper($request->getMethod()) . ' ' . $path,
-            message: sprintf('No operation matches %s %s', strtoupper($request->getMethod()), $path),
+            actual: PathItemOperations::canonicalMethod($request->getMethod()) . ' ' . $path,
+            message: sprintf('No operation matches %s %s', PathItemOperations::canonicalMethod($request->getMethod()), $path),
         )]);
     }
 

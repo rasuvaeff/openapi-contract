@@ -10,6 +10,7 @@ use Rasuvaeff\OpenApiContract\Internal\Reference\DocumentGraph;
 use Rasuvaeff\OpenApiContract\Internal\Reference\JsonPointerResolver;
 use Rasuvaeff\OpenApiContract\InvalidContract;
 use Rasuvaeff\OpenApiContract\Limits;
+use Rasuvaeff\OpenApiContract\Tests\Support\Refusal;
 use Testo\Assert;
 use Testo\Codecov\Covers;
 use Testo\Data\DataProvider;
@@ -90,6 +91,37 @@ final class MultiFileContractTest
             Assert::same($schema['properties']['owner']['$ref'], '#/$defs/models~1tree.json:Owner');
             Assert::true($contract->accepts(json_decode('{"owner":{"node":{"n":1}}}'), $schema));
             Assert::false($contract->accepts(json_decode('{"owner":{"node":{"n":"x"}}}'), $schema));
+        } finally {
+            $this->remove($root);
+        }
+    }
+
+    /** Read against the file's location, such a reference can name another file than the document meant. */
+    public function refusesFileReferencesFromADocumentWithSelf(): void
+    {
+        $root = $this->workspace();
+        $entry = static fn(string $self, string $ref): string => json_encode(['openapi' => '3.2.0', ...$self === '' ? [] : ['$self' => $self], 'paths' => ['/x' => ['get' => [
+            'responses' => ['200' => ['content' => ['application/json' => ['schema' => ['$ref' => $ref]]]]],
+        ]]], 'components' => ['schemas' => ['A' => ['type' => 'integer']]]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+
+        try {
+            $this->write($root, 's.json', '{"A":{"type":"integer"},"B":{"$ref":"t.json#/C"}}');
+            $this->write($root, 't.json', '{"$self":"https://e.com/t","C":{"$ref":"https://e.com/t#/D"},"D":{"type":"integer"},"E":{"$ref":"s.json#/A"}}');
+            foreach (['https://e.com/openapi', 'sub/openapi.json'] as $self) {
+                $this->write($root, 'entry.json', $entry($self, 's.json#/A'));
+                Assert::same(
+                    Refusal::of(static fn() => Contract::fromFile($root . '/entry.json')),
+                    [InvalidContract::class, '$ref "s.json#/A" in OpenAPI document "entry.json" is relative to its $self, and references to other files from a document with $self are not supported'],
+                );
+            }
+            $schema = static fn(Contract $contract): mixed => $contract->operation('GET /x')->responses[200]['content']['application/json']['schema'];
+            $this->write($root, 'entry.json', $entry('https://e.com/openapi', 'https://e.com/openapi#/components/schemas/A'));
+            Assert::same($schema(Contract::fromFile($root . '/entry.json')), ['type' => 'integer']);
+            // A file without `$self` may name one that has it, which then reads its own.
+            $this->write($root, 'entry.json', $entry('', 's.json#/B'));
+            Assert::same($schema(Contract::fromFile($root . '/entry.json')), ['type' => 'integer']);
+            $this->write($root, 'entry.json', $entry('', 't.json#/E'));
+            Assert::string(Refusal::of(static fn() => Contract::fromFile($root . '/entry.json'))[1])->contains('in OpenAPI document "t.json" is relative to its $self');
         } finally {
             $this->remove($root);
         }

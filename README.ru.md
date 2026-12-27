@@ -10,7 +10,7 @@
 [English version](README.md)
 
 Framework-neutral валидация PSR-7 request/response exchanges по контрактам
-OpenAPI 3.0 и 3.1.
+OpenAPI 3.0, 3.1 и 3.2.
 
 > Используете AI-ассистента? [llms.txt](llms.txt) — компактный
 > самодостаточный API-справочник пакета.
@@ -73,11 +73,11 @@ multipart-части, — компилируется при сборке кон�
 продолжают работать.
 
 Заголовочный параметр с именем `Accept`, `Content-Type` или `Authorization`
-игнорируется, как того требуют обе спеки: у этих трёх заголовков собственный
+игнорируется, как того требует спецификация: у этих трёх заголовков собственный
 смысл в HTTP, а OpenAPI описывает их в других местах — согласование
 представления через карту `content`, аутентификацию через схемы безопасности.
 Под OAS 3.0 игнорируется и `requestBody` у `GET`, `HEAD` и `DELETE` — именно
-это диалект велит делать потребителям; OAS 3.1 его разрешает, и он проверяется.
+это диалект велит делать потребителям; начиная с OAS 3.1 он разрешён и проверяется.
 
 Каждый placeholder в path template обязан иметь
 effective-параметр `in: path` с тем же именем и явным `required: true`; лишние
@@ -101,7 +101,7 @@ YAML), отвергается до того, как дойдёт до backend'а
 Соседи `$ref` читаются по диалекту, который объявил документ. В 3.0 они
 игнорируются везде — спека говорит, что добавленные свойства Reference Object
 «SHALL be ignored», а Schema Object в 3.0 содержит Reference Object, а не
-схему 2020-12. В 3.1 Reference Object сохраняет только `summary` и
+схему 2020-12. Начиная с 3.1 Reference Object сохраняет только `summary` и
 `description` (они перекрывают одноимённые поля цели), а соседи Schema Object
 применяются *дополнительно* к тому, что приносит ссылка, как требует 2020-12:
 `{$ref: Count, maximum: 10}` утверждает и `Count`, и maximum, и компилируется
@@ -262,7 +262,7 @@ URI. Matching учитывает server base paths, предпочитает к�
 
 #### Webhooks
 
-Карта `webhooks` OpenAPI 3.1 тоже компилируется — по одной `Operation` на
+Карта `webhooks` OpenAPI 3.1 и новее тоже компилируется — по одной `Operation` на
 каждый метод, объявленный записью, — а доставка проверяется по имени, под
 которым её знает получатель:
 
@@ -289,7 +289,7 @@ type и `responses` для того, что ответил получатель,
 указывают в документ под `/webhooks/<name>`. Доставка с именем, которого
 документ не объявляет, или методом, которого не объявляет запись, — одно
 нарушение `request.operation.unknown`, как и несопоставленный запрос.
-Документ 3.1 может объявлять только `webhooks`; документ без операций ни
+Начиная с 3.1 документ может объявлять только `webhooks`; документ без операций ни
 в `paths`, ни в `webhooks` отвергается, как и документ 3.0 с членом
 `webhooks`, которого в той версии нет.
 
@@ -343,14 +343,85 @@ foreach ($contract->securitySchemes() as $name => $scheme) {
 которые определяет её тип: `apiKey` — `name`, `in` (`query`/`header`/`cookie`);
 `http` — `scheme`, опционально `bearerFormat`; `oauth2` — `flows` с
 объявленными потоками `implicit`/`password`/`clientCredentials`/
-`authorizationCode`, у каждого свои URL и `scopes`; `openIdConnect` —
-`openIdConnectUrl`; `mutualTLS` (только OpenAPI 3.1) — ничего больше.
+`authorizationCode` (в 3.2 ещё `deviceAuthorization`), у каждого свои URL и `scopes`; `openIdConnect` —
+`openIdConnectUrl`; `mutualTLS` (кроме OpenAPI 3.0) — ничего больше.
 Описания и расширения отбрасываются. Схема без поддерживаемого `type` или без
 обязательного для типа поля fail-closed падает `InvalidContract` при
 компиляции. Две вещи проверяются только по форме: `oauth2`-схема, чей объект
 `flows` не объявляет ни одного потока, компилируется в пустой `flows`, а
 URL-поля (`tokenUrl`, `authorizationUrl`, `refreshUrl`, `openIdConnectUrl`)
 обязаны быть непустыми строками, но как URL не разбираются.
+
+### OpenAPI 3.2
+
+Документ `3.2.x` компилируется по правилам 3.1 плюс то, что добавила версия.
+Всё ниже относится только к документам 3.2: под 3.0 и 3.1 те же поля
+спецификации неизвестны, и пакет их пропускает, как и раньше.
+
+```php
+$contract = Contract::fromArray([
+    'openapi' => '3.2.0',
+    'info' => ['title' => 'Search', 'version' => '1'],
+    'paths' => ['/orders' => [
+        'get' => [
+            'parameters' => [[
+                'name' => 'filter',
+                'in' => 'querystring',
+                'content' => ['application/x-www-form-urlencoded' => ['schema' => [
+                    'type' => 'object',
+                    'properties' => ['page' => ['type' => 'integer']],
+                    'additionalProperties' => false,
+                ]]],
+            ]],
+            'responses' => ['200' => ['description' => 'ok']],
+        ],
+        'additionalOperations' => ['LINK' => ['responses' => ['204' => ['description' => 'linked']]]],
+    ]],
+]);
+
+$contract->validateRequest(new ServerRequest('GET', '/orders?page=2'))->isValid(); // true
+$contract->operation('LINK /orders')->method;                                      // 'LINK'
+```
+
+| Возможность | Как читается |
+|---|---|
+| `query` | операция как любая другая, ключ `QUERY /path` |
+| `additionalOperations` | по операции на ключ, в webhooks тоже. Метод сравнивается в том регистре, в котором записан (`LINK` — не `link`); метод, у которого есть собственное поле, здесь отвергается |
+| `in: querystring` | вся строка запроса как одно значение того единственного media type, который объявляет `content`: форма (`+` — пробел), JSON-тип или любой другой тип со строковой схемой либо без схемы (percent-decoding, `+` остаётся `+`). Пустой query считается отсутствующим. Несовместим с параметрами `in: query` и со вторым `in: querystring` |
+| `style: cookie` | имя и значение берутся как пришли, без percent-decoding; `style: form` по-прежнему декодирует. `explode: false` с массивом или объектом отвергается |
+| `deviceAuthorization` | OAuth-поток с `deviceAuthorizationUrl` и `tokenUrl` |
+| `discriminator.defaultMapping` | называет ветвь, о сбоях которой сообщать, когда значения нет или оно не называет ни одной; как и весь `discriminator`, на вердикт не влияет |
+| `components.mediaTypes` | `$ref` на Media Type Object внутри `content` разрешается |
+| `$self` | абсолютный `$self` узнаётся в `$ref`, который его повторяет, — это ссылка внутри документа |
+| `$schema`, `jsonSchemaDialect` | JSON Schema 2020-12 и два опубликованных диалекта 3.2: `…/oas/3.2/dialect/2025-09-17` и `…/2026-02-26` |
+
+У нарушений параметра `in: querystring` location — `querystring`, а указатель
+ведёт на схему внутри его `content`. В `Operation::$parameters` он несёт
+`content`, а `schema` повторяет объявленную там схему. Вся строка запроса —
+одно значение, поэтому API-ключ, переданный в query, — его часть: схема формы
+с `additionalProperties: false` обязана объявить имя ключа.
+
+Пока не поддерживается и отвергается при загрузке документа:
+
+- `itemSchema` у любого media type, поэтому потоки (`application/jsonl`,
+  `text/event-stream`, `multipart/mixed` с чтением по элементам) описать
+  нельзя; последовательный media type с обычной нестроковой `schema`
+  загружается и даёт `*.body.unsupported`, как и под 3.1;
+- `prefixEncoding` и `itemEncoding` у multipart-тела и `encoding`, вложенный в
+  другой `encoding`;
+- `$ref` на другой файл из документа, объявляющего `$self`, и ссылка на
+  другой документ по его `$self`;
+- требование безопасности, называющее схему по URI.
+
+Заголовок ответа `Set-Cookie` со схемой-массивом или схемой-объектом, который
+3.2 читает по значению на строку заголовка, тоже не поддержан: верный ответ
+получает `response.header.serialization`. Строковая схема работает.
+
+Path template, повторяющий имя параметра (`/a/{id}/b/{id}`), тоже отвергается:
+3.2 запрещает это прямым текстом. Аннотации, добавленные в 3.2 (`summary` у
+ответа, `deprecated` и `oauth2MetadataUrl` у схемы безопасности, `kind` и
+`parent` у тега, `name` у сервера), на вердикт не влияют; у схемы безопасности
+они отбрасываются вместе с остальными её аннотациями.
 
 ### Валидация exchanges
 
@@ -478,7 +549,8 @@ JSON» там, где точнее было бы «не прочитано». Б
 можно проверить: нарушение по телу целиком — instance path `$` —
 редактируется целиком, потому что имена его полей принадлежат приложению и
 проверять нечего, и так же cookie, которая по определению носитель
-credentials, как бы документ её ни назвал. Нарушение по телу, называющее
+credentials, как бы документ её ни назвал, и значение `in: querystring`,
+оставшееся строкой, — это весь query. Нарушение по телу, называющее
 свой член, печатается как параметр: каждый член, чьё имя совпадает с
 credential-паттерном (`authorization`, `api_key`, `token`, `secret`,
 `password`, `cookie`), заменяется, а член или параметр, чей собственный путь
@@ -552,7 +624,7 @@ $check->accepts($value, $schema, $operation->dialect);
 `Operation::$dialect` заполняет компиляция из версии `openapi` документа —
 `SchemaDialect::OpenApi30` или `SchemaDialect::OpenApi31`, — потому что
 диалект решает, как читается схема: 3.0 пишет nullability как
-`nullable: true`, а исключающие границы булевыми, 3.1 — типом-объединением и
+`nullable: true`, а исключающие границы булевыми, 3.1 и 3.2 — типом-объединением и
 числами. Схема, которую диалект прочитать не может, поднимает
 `InvalidContract`, а не читается молча как что-то другое.
 

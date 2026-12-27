@@ -11,6 +11,6 @@ final class UnsupportedVersion extends InvalidContract
 {
     public static function forVersion(string $version): self
     {
-        return new self(sprintf('Unsupported OpenAPI version "%s"; supported versions are 3.0.x and 3.1.x', $version));
+        return new self(sprintf('Unsupported OpenAPI version "%s"; supported versions are 3.0.x, 3.1.x and 3.2.x', $version));
     }
 }

@@ -30,6 +30,7 @@ final readonly class SecuritySchemeCompiler
         'password' => ['tokenUrl'],
         'clientCredentials' => ['tokenUrl'],
         'authorizationCode' => ['authorizationUrl', 'tokenUrl'],
+        'deviceAuthorization' => ['deviceAuthorizationUrl', 'tokenUrl'],
     ];
 
     /** @return array<string, CompiledSecurityScheme> */
@@ -81,10 +82,10 @@ final readonly class SecuritySchemeCompiler
                 'in' => $this->apiKeyLocation($name, $scheme),
             ],
             'http' => $this->http($name, $scheme),
-            'mutualTLS' => $dialect === SchemaDialect::OpenApi31
+            'mutualTLS' => $dialect !== SchemaDialect::OpenApi30
                 ? ['type' => 'mutualTLS']
                 : throw new InvalidContract(sprintf('OpenAPI security scheme "%s" of type "mutualTLS" requires OpenAPI 3.1', $name)),
-            'oauth2' => ['type' => 'oauth2', 'flows' => $this->flows($name, $scheme)],
+            'oauth2' => ['type' => 'oauth2', 'flows' => $this->flows($name, $scheme, $dialect)],
             'openIdConnect' => ['type' => 'openIdConnect', 'openIdConnectUrl' => $this->requiredString($name, $scheme, 'openIdConnectUrl')],
             default => throw new InvalidContract(sprintf(
                 'OpenAPI security scheme "%s" must declare a type of apiKey, http, mutualTLS, oauth2, or openIdConnect',
@@ -132,9 +133,9 @@ final readonly class SecuritySchemeCompiler
     /**
      * @param non-empty-string $name
      * @param array<array-key, mixed> $scheme
-     * @return array<'authorizationCode'|'clientCredentials'|'implicit'|'password', CompiledOAuthFlow>
+     * @return array<'authorizationCode'|'clientCredentials'|'deviceAuthorization'|'implicit'|'password', CompiledOAuthFlow>
      */
-    private function flows(string $name, array $scheme): array
+    private function flows(string $name, array $scheme, SchemaDialect $dialect): array
     {
         $flowsValue = $this->object($scheme['flows'] ?? null)
             ?? throw new InvalidContract(sprintf('OpenAPI security scheme "%s" must declare flows as an object', $name));
@@ -144,7 +145,8 @@ final readonly class SecuritySchemeCompiler
             if (is_string($flowName) && str_starts_with($flowName, 'x-')) {
                 continue;
             }
-            if (!is_string($flowName) || !array_key_exists($flowName, self::FLOW_URLS)) {
+            if (!is_string($flowName) || !array_key_exists($flowName, self::FLOW_URLS)
+                || ($flowName === 'deviceAuthorization' && $dialect !== SchemaDialect::OpenApi32)) {
                 throw new InvalidContract(sprintf('OpenAPI security scheme "%s" declares an unsupported flow "%s"', $name, (string) $flowName));
             }
             $flow = $this->object($flowValue)
@@ -157,7 +159,7 @@ final readonly class SecuritySchemeCompiler
 
     /**
      * @param non-empty-string $name
-     * @param 'authorizationCode'|'clientCredentials'|'implicit'|'password' $flowName
+     * @param 'authorizationCode'|'clientCredentials'|'deviceAuthorization'|'implicit'|'password' $flowName
      * @param array<array-key, mixed> $flow
      * @return CompiledOAuthFlow
      */
@@ -167,6 +169,9 @@ final readonly class SecuritySchemeCompiler
         $compiled = ['scopes' => $this->scopes($name, $flowName, $flow)];
         if (in_array('authorizationUrl', $required, strict: true)) {
             $compiled['authorizationUrl'] = $this->url($name, $flowName, $flow, 'authorizationUrl');
+        }
+        if (in_array('deviceAuthorizationUrl', $required, strict: true)) {
+            $compiled['deviceAuthorizationUrl'] = $this->url($name, $flowName, $flow, 'deviceAuthorizationUrl');
         }
         if (in_array('tokenUrl', $required, strict: true)) {
             $compiled['tokenUrl'] = $this->url($name, $flowName, $flow, 'tokenUrl');

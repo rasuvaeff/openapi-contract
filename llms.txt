@@ -1,6 +1,6 @@
 # openapi-contract
 
-Validate complete PSR-7 request/response exchanges against OpenAPI 3.0/3.1
+Validate complete PSR-7 request/response exchanges against OpenAPI 3.0/3.1/3.2
 contracts. Framework-neutral; fail-closed on anything outside the support
 matrix.
 
@@ -40,8 +40,8 @@ Rules:
   is a trusted input, and PHP's `pcre.backtrack_limit` bounds each match
   fail-closed rather than hanging;
 - a header parameter named `Accept`, `Content-Type` or `Authorization` is
-  ignored (both specifications say so), and under OAS 3.0 a `requestBody` on
-  GET/HEAD/DELETE is ignored too — 3.1 permits it and validates it;
+  ignored (the specification says so), and under OAS 3.0 a `requestBody` on
+  GET/HEAD/DELETE is ignored too — from 3.1 on it is permitted and validated;
 - each path-template placeholder requires an effective same-named `in: path`
   parameter with explicit `required: true`; extra path parameters fail at
   contract compilation;
@@ -70,12 +70,31 @@ Rules:
   local `{$ref: '#/$defs/<name>'}` + the defs it reaches,
   and uses the decoders read maps off stay inlined;
 - `$ref` siblings follow the declared dialect: 3.0 ignores them everywhere;
-  3.1 keeps `summary`/`description` on a Reference Object (overriding the
+  from 3.1 on, keeps `summary`/`description` on a Reference Object (overriding the
   referenced ones) and applies a Schema Object's siblings in addition to the
   reference, compiling `{$ref: X, maximum: 10}` to the matching `allOf`;
-- OpenAPI 3.0 and 3.1 use separate schema compilation paths (3.0 `nullable`
-  and boolean exclusive bounds are normalized; 3.1 rides the 2020-12 base
-  dialect);
+- OpenAPI 3.0 and 3.1/3.2 use separate schema compilation paths (3.0 `nullable`
+  and boolean exclusive bounds are normalized; 3.1 and 3.2 ride the 2020-12
+  base dialect);
+- OpenAPI 3.2 only (3.0/3.1 read past these fields): `query` →
+  `QUERY /path`; `additionalOperations` → one operation per key, matched
+  case-sensitively, never for a method with its own field (`InvalidContract`);
+  `in: querystring` → the whole query as one value of the single `content`
+  media type (form: `+` is a space; JSON types; any other type with a string
+  schema or none: percent-decoded, `+` kept), exclusive with `in: query`,
+  location `querystring`, the compiled parameter carries `content` and
+  `schema` repeats its schema — an API key in the query is part of the value;
+  `style: cookie` → no percent-decoding of names or values, `explode: false`
+  refused for arrays/objects; OAuth `deviceAuthorization` flow;
+  `discriminator.defaultMapping` → diagnostics only; an absolute `$self`
+  repeated in a `$ref` is a same-document reference; `components.mediaTypes`
+  resolve; `Set-Cookie` with an array/object schema is not supported (a correct
+  response gets `response.header.serialization`); `$schema` may name
+  2020-12 or the 3.2 dialects `2025-09-17`/`2026-02-26`. Refused at load:
+  `itemSchema` anywhere, `prefixEncoding`/`itemEncoding` under multipart,
+  nested `encoding` (`UnsupportedSerialization`); a `$ref` to another file
+  from a document with `$self`, a repeated path parameter name
+  (`InvalidContract`);
 - documents are bounded: byte size, JSON depth, `$ref` depth, node budget,
   plus graph-wide file-count and byte budgets for multi-file documents;
 - response selection order is exact status, then `NXX` range, then `default`;
@@ -131,7 +150,7 @@ Rules:
 - root `security` is inherited by operations; explicit `security: []` marks
   an operation anonymous; credentials live in the generator package;
 - `components.securitySchemes` compile into a typed map: a scheme without a
-  supported `type` (`apiKey`, `http`, `mutualTLS` on 3.1 only, `oauth2`,
+  supported `type` (`apiKey`, `http`, `mutualTLS` except on 3.0, `oauth2`,
   `openIdConnect`) or missing a field its type requires fails closed; an
   `oauth2` scheme with an empty `flows` object compiles to empty `flows`, and
   URL fields are checked as non-empty strings, not parsed as URLs;
@@ -202,13 +221,13 @@ API reference:
 - `Contract::operations(): list<Operation>` — path operations only;
   `Contract::operation(string $key): Operation` throws `UnknownOperation`
   and answers webhook keys too.
-- `Contract::webhooks(): array<string, list<Operation>>` — the 3.1
+- `Contract::webhooks(): array<string, list<Operation>>` — the 3.1+
   `webhooks` map compiled, keyed by name, one `Operation` per declared
   method in document order. A webhook is a Path Item without a path: `path`
   is `''`, `servers` is `[]`, `in: path` parameters are `InvalidContract`,
   `match()` never returns one; identity is `operationId` or
   `WEBHOOK <METHOD> <name>`; `Operation::$webhook` carries the name (`null`
-  on a path operation); violations point under `/webhooks/<name>`. A 3.1
+  on a path operation); violations point under `/webhooks/<name>`. From 3.1 on a
   document may declare only `webhooks`; neither `paths` nor `webhooks`
   operations, or `webhooks` under 3.0, is `InvalidContract`.
 - `Contract::validateWebhook(string $name, RequestInterface $request, ?ResponseInterface $response = null): ValidationResult`

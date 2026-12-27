@@ -119,7 +119,7 @@ final class ContractTest
     {
         Expect::exception(UnsupportedVersion::class);
 
-        Contract::fromArray(['openapi' => '3.2.0', 'paths' => ['/x' => []]]);
+        Contract::fromArray(['openapi' => '3.3.0', 'paths' => ['/x' => []]]);
     }
 
     public function rejectsVersionWithTrailingData(): void
@@ -471,14 +471,14 @@ final class ContractTest
             Contract::fromArray(['openapi' => '2.0.0', 'paths' => ['/x' => []]]);
             Assert::true(actual: false);
         } catch (UnsupportedVersion $exception) {
-            Assert::same($exception->getMessage(), 'Unsupported OpenAPI version "2.0.0"; supported versions are 3.0.x and 3.1.x');
+            Assert::same($exception->getMessage(), 'Unsupported OpenAPI version "2.0.0"; supported versions are 3.0.x, 3.1.x and 3.2.x');
         }
 
         try {
             Contract::fromArray(['openapi' => 42, 'paths' => ['/x' => []]]);
             Assert::true(actual: false);
         } catch (UnsupportedVersion $exception) {
-            Assert::same($exception->getMessage(), 'Unsupported OpenAPI version "missing"; supported versions are 3.0.x and 3.1.x');
+            Assert::same($exception->getMessage(), 'Unsupported OpenAPI version "missing"; supported versions are 3.0.x, 3.1.x and 3.2.x');
         }
     }
 

@@ -68,6 +68,15 @@ final class JsonPointerResolver
      */
     private const array DATA_KEYWORDS = ['example', 'value'];
 
+    /** What OAS 3.2 added to them on the Example Object. */
+    private const string EXAMPLE_DATA_KEYWORD = 'dataValue';
+
+    /**
+     * An absolute URI, the only `$self` a reference can be compared with as
+     * written: a relative one names a document only through its own base.
+     */
+    private const string ABSOLUTE_URI = '~^[A-Za-z][A-Za-z0-9+.\-]*+:~';
+
     /**
      * The keywords a deferred reference carries beside its `$ref`, read off
      * the top of the node by the wire decoders: `ParameterKind` comes from
@@ -380,9 +389,10 @@ final class JsonPointerResolver
 
                 continue;
             }
-            // A Schema Object is entered through a `schema` key and never
-            // left: everything below one is a schema too.
-            $node[$key] = !$inSchema && $key === 'schema'
+            // A Schema Object is entered through a `schema` key — or, from
+            // 3.2, an `itemSchema` one — and never left: everything below
+            // one is a schema too.
+            $node[$key] = !$inSchema && ($key === 'schema' || ($key === 'itemSchema' && $this->dialect === SchemaDialect::OpenApi32))
                 ? $this->resolveSchema($value, $file, $referenceDepth)
                 : $this->resolveIn($value, $file, $referenceDepth, $inSchema, $schemaDepth + 1);
         }
@@ -627,6 +637,10 @@ final class JsonPointerResolver
             return true;
         }
 
+        if (!$inSchema && $key === self::EXAMPLE_DATA_KEYWORD && $this->dialect === SchemaDialect::OpenApi32) {
+            return true;
+        }
+
         return in_array($key, $inSchema ? self::SCHEMA_DATA_KEYWORDS : self::DATA_KEYWORDS, strict: true);
     }
 
@@ -641,12 +655,23 @@ final class JsonPointerResolver
         if (str_starts_with($reference, '#')) {
             return [$file, $reference, $reference];
         }
-        if (!$this->graph instanceof DocumentGraph) {
-            throw UnsupportedReference::forValue($reference);
-        }
         $position = strpos($reference, '#');
         $filePart = $position === false ? $reference : substr($reference, 0, $position);
         $fragment = $position === false ? '#' : substr($reference, $position);
+        /** @var mixed $self */
+        $self = $this->dialect === SchemaDialect::OpenApi32 ? $this->documentOf($file)['$self'] ?? null : null;
+        if (is_string($self) && $filePart === $self && preg_match(self::ABSOLUTE_URI, $self) === 1) {
+            return [$file, $fragment, $reference];
+        }
+        if (!$this->graph instanceof DocumentGraph) {
+            throw UnsupportedReference::forValue($reference);
+        }
+        if ($self !== null) {
+            // `$self` is the base of the reference, not the file's location:
+            // read against the location, it can name another file without
+            // anybody noticing.
+            throw new InvalidContract(sprintf('$ref "%s" in %s is relative to its $self, and references to other files from a document with $self are not supported', $reference, $this->label($file)));
+        }
 
         return [$this->graph->resolveTarget($file, $filePart, $reference), $fragment, $reference];
     }

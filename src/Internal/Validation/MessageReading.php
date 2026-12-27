@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rasuvaeff\OpenApiContract\Internal\Validation;
 
 use Psr\Http\Message\MessageInterface;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\PathItemOperations;
 use Rasuvaeff\OpenApiContract\Internal\Schema\SchemaFailure;
 use Rasuvaeff\OpenApiContract\MatchedOperation;
 use Rasuvaeff\OpenApiContract\Violation;
@@ -100,7 +101,7 @@ trait MessageReading
             '%s/%s/%s',
             $operation->webhook === null ? '/paths' : '/webhooks',
             $this->escape($operation->webhook ?? $operation->path),
-            strtolower($operation->method),
+            implode('/', array_map($this->escape(...), PathItemOperations::fieldOf($operation->method))),
         );
     }
 

@@ -19,6 +19,12 @@ final class SchemaCompiler
     private const string JSON_SCHEMA_2020_12 = 'https://json-schema.org/draft/2020-12/schema';
     private const string OPENAPI_31_BASE_DIALECT = 'https://spec.openapis.org/oas/3.1/dialect/base';
 
+    /** The published revisions of the 3.2 dialect; an unknown date is an unknown dialect. */
+    private const array OPENAPI_32_DIALECTS = [
+        'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+        'https://spec.openapis.org/oas/3.2/dialect/2026-02-26',
+    ];
+
     /** @var array<string, \stdClass> */
     private array $sharedSchemas = [];
 
@@ -90,6 +96,20 @@ final class SchemaCompiler
     private const array UNSUPPORTED_ASSERTION_KEYWORDS = [
         'contentSchema',
     ];
+
+    /**
+     * What `$schema` and `jsonSchemaDialect` may name in a document.
+     *
+     * @return list<string>
+     */
+    public static function dialectUris(SchemaDialect $dialect): array
+    {
+        return match ($dialect) {
+            SchemaDialect::OpenApi30 => [],
+            SchemaDialect::OpenApi31 => [self::JSON_SCHEMA_2020_12, self::OPENAPI_31_BASE_DIALECT],
+            SchemaDialect::OpenApi32 => [self::JSON_SCHEMA_2020_12, ...self::OPENAPI_32_DIALECTS],
+        };
+    }
 
     /**
      * @param array<string, mixed> $schema
@@ -207,7 +227,7 @@ final class SchemaCompiler
     {
         $schema = match ($dialect) {
             SchemaDialect::OpenApi30 => $this->normalizeOpenApi30($schema),
-            SchemaDialect::OpenApi31 => $this->normalizeOpenApi31($schema),
+            SchemaDialect::OpenApi31, SchemaDialect::OpenApi32 => $this->normalizeJsonSchema($schema, $dialect),
         };
         /** @var array<string, mixed> $schema */
 
@@ -355,18 +375,18 @@ final class SchemaCompiler
      * @param array<string, mixed> $schema
      * @return array<string, mixed>
      */
-    private function normalizeOpenApi31(array $schema): array
+    private function normalizeJsonSchema(array $schema, SchemaDialect $dialect): array
     {
         if (array_key_exists('nullable', $schema)) {
-            throw UnsupportedSchema::atKeyword('nullable', 'use a type union containing null in OAS 3.1');
+            throw UnsupportedSchema::atKeyword('nullable', sprintf('use a type union containing null in OAS %s', $dialect === SchemaDialect::OpenApi32 ? '3.2' : '3.1'));
         }
         if (!array_key_exists('$schema', $schema)) {
             return $schema;
         }
 
-        $dialect = $this->dialectValue($schema['$schema']);
-        if (!in_array($dialect, [self::JSON_SCHEMA_2020_12, self::OPENAPI_31_BASE_DIALECT], strict: true)) {
-            throw UnsupportedDialect::forUri($dialect);
+        $uri = $this->dialectValue($schema['$schema']);
+        if (!in_array($uri, self::dialectUris($dialect), strict: true)) {
+            throw UnsupportedDialect::forUri($uri);
         }
         $schema['$schema'] = self::JSON_SCHEMA_2020_12;
 
