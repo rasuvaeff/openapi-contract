@@ -11,9 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   definition it refers to. With `A` → `B` → `A` in the document, an operation
   declaring `B` on its own was compiled with a reference to a missing `$defs`
   member: the document loaded, and the first value that reached the member
-  threw instead of being judged.
+  threw instead of being judged (#206).
 - **Fixed.** Two components whose names spell the same `$defs` member
   (`Foo/items` and a component called `Foo.items`) are kept apart.
+- **Changed.** A definition shared by many schemas is checked and compiled once
+  per document instead of once per schema. Stripe's `spec3.json` (612
+  operations) loads with the default limits in 9 s and 343 MiB; it took 115 s
+  and 5.9 GiB. Validating against such a schema no longer encodes all its
+  definitions on every call (#165).
 - **Changed.** `$defs` of a compiled schema hold the definitions the schema
   reaches and nothing else.
 

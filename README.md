@@ -222,14 +222,14 @@ DAG a large `components` section is — is likewise never resolved twice: the
 first resolution is kept for the whole document, and every further use at
 least one level below the members the wire decoders read (`properties`
 values, `items`, `additionalProperties` of the schema and of its direct
-properties) becomes the same local `{$ref: '#/$defs/…'}`, with the defs the
-first resolution collected riding along so the references resolve. Uses the
+properties) becomes the same local `{$ref: '#/$defs/…'}`, with the
+definitions it reaches riding along so the references resolve. Uses the
 decoders read maps off stay inlined, because a deferred node carries only
 `type` and `format`. Stripe's published `spec3.json` (8 MB, OAS 3.0, a
-handful of large schemas reached from hundreds of others) loads this way;
-its schema positions number in the thousands, so it needs raised limits —
-`documentBytes` past 8 MB and `resolvedNodes` into the tens of millions —
-and costs seconds and gigabytes to compile, which is tracked separately.
+handful of large schemas reached from hundreds of others) loads this way
+with the default limits: a definition is compiled once for all the schemas
+that carry it, and the 612 operations take about 9 seconds and 350 MiB
+(PHP 8.5, one core).
  `CompiledResponses` is keyed by status code as PHP reads
 it (`"200"` is `int 200`), by the `NXX` range, or by `default`. Compiled parameters carry `allowReserved` for those consumers:
 validation never reads it, because a value that leaves a reserved character

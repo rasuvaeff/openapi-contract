@@ -333,6 +333,33 @@ final class JsonPointerResolverTest
         Assert::same($second['$defs'], ['components.schemas.Two' => ['type' => 'integer']]);
     }
 
+    /** A def that refers to further defs brings them, repeated names in between included. */
+    public function followsTheDefsThroughOtherDefs(): void
+    {
+        $below = static fn(string ...$names): array => ['properties' => ['x' => ['properties' => array_map(
+            static fn(string $name): array => ['$ref' => '#/s/' . $name],
+            array_combine($names, $names),
+        )]]];
+        $resolver = new JsonPointerResolver(document: ['s' => [
+            'Leaf' => ['type' => 'string'],
+            'Last' => ['type' => 'integer'],
+            'Middle' => $below('Leaf', 'Last'),
+            'Top' => $below('Leaf', 'Middle', 'Last'),
+        ]]);
+        foreach (['Leaf', 'Last', 'Middle'] as $name) {
+            $resolver->resolve(['$ref' => '#/s/' . $name], inSchema: true);
+        }
+
+        $top = $resolver->resolve([...$below('Middle'), '$defs' => ['own' => ['type' => 'null']]], inSchema: true);
+        Assert::same(array_keys($top['$defs']), ['own', 's.Middle', 's.Leaf', 's.Last']);
+
+        $top = $resolver->resolve(['$ref' => '#/s/Top'], inSchema: true);
+        Assert::same(array_keys($top['$defs']), ['s.Leaf', 's.Middle', 's.Last']);
+
+        $repeated = $resolver->resolve(['allOf' => [$below('Leaf', 'Middle'), $below('Middle', 'Last')]], inSchema: true);
+        Assert::same(array_keys($repeated['$defs']), ['s.Leaf', 's.Middle', 's.Last']);
+    }
+
     /** `Foo/items` and a component called `Foo.items` spell one name, and are two defs. */
     public function givesTwoTargetsThatSpellOneNameTwoDefs(): void
     {
