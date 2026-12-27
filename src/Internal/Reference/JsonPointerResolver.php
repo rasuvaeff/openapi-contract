@@ -97,20 +97,11 @@ final class JsonPointerResolver
 
     /**
      * The reference targets on the current resolution path, innermost last,
-     * each mapped to whether a reference back to it was met below it — the
-     * mark that turns an inlined schema into a `$defs` member as well.
+     * a reference back to one of them is a cycle.
      *
-     * @var array<string, bool>
+     * @var array<string, true>
      */
     private array $path = [];
-
-    /**
-     * The `$defs` collected for the Schema Object being resolved, keyed by
-     * def name; `null` outside a Schema Object. See {@see defer()}.
-     *
-     * @var array<string, array<array-key, mixed>>|null
-     */
-    private ?array $defs = null;
 
     /**
      * The targets this resolver has already resolved, keyed by target, in
@@ -127,13 +118,20 @@ final class JsonPointerResolver
     private array $shared = [];
 
     /**
-     * The defs each remembered resolution collected along the way, keyed by
-     * the same target — the baggage a reuse of it has to register, because
-     * the resolution's local `$ref`s point into them.
+     * The `$defs` names handed out so far, each with the target it stands
+     * for. One name means one target for the whole document.
      *
-     * @var array<string, array<string, array<array-key, mixed>>>
+     * @var array<string, string>
      */
-    private array $sharedDefs = [];
+    private array $defTargets = [];
+
+    /**
+     * The defs a remembered resolution names in turn, by def name; read off
+     * the materialized body once per document.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $defReferences = [];
 
     /**
      * @param array<string, mixed> $document
@@ -203,46 +201,62 @@ final class JsonPointerResolver
      */
     private function resolveSchema(array $node, string $file, int $referenceDepth): array
     {
-        $outer = $this->defs;
-        $this->defs = [];
-
-        try {
-            $resolved = $this->resolveIn($node, $file, $referenceDepth, inSchema: true, schemaDepth: 0);
-            $defs = $this->collectedDefs();
-        } finally {
-            $this->defs = $outer;
-        }
+        $resolved = $this->resolveIn($node, $file, $referenceDepth, inSchema: true, schemaDepth: 0);
         if ($resolved instanceof DeferredReference) {
             // `A: {$ref: B}`, `B: {$ref: A}` — a cycle with no schema in it
             // anywhere. Nothing to defer to, and nothing to evaluate.
             throw new InvalidContract(sprintf('OpenAPI $ref "%s" in %s resolves to nothing but a reference to itself', $resolved->reference, $this->label($file)));
         }
+        $references = [];
+        $resolved = $this->materialize($resolved, $references);
+        $defs = $this->reachableDefs(array_keys($references));
         if ($defs === []) {
             return $resolved;
         }
         /** @var array<array-key, mixed> $existing */
         $existing = is_array($resolved['$defs'] ?? null) ? $resolved['$defs'] : [];
-        $resolved['$defs'] = [...$existing, ...$defs];
+        $resolved['$defs'] = array_replace($existing, $defs);
 
-        return $this->materialize($resolved);
+        return $resolved;
     }
 
     /**
-     * The defs the schema being resolved has collected so far — read through
-     * a method because the recursion below {@see resolveSchema()} fills the
-     * property it just emptied.
+     * Every def the names reach, through the bodies of the defs themselves.
+     * Asked once the whole Schema Object is resolved, and answered from the
+     * document's memory rather than from what was collected on the way: a
+     * member of a cycle finishes before the schema the cycle started from,
+     * so at that moment the def it refers back to does not exist yet.
+     *
+     * @param list<string> $names
      *
      * @return array<string, array<array-key, mixed>>
      */
-    private function collectedDefs(): array
+    private function reachableDefs(array $names): array
     {
-        return $this->defs ?? [];
-    }
+        $defs = [];
+        while ($names !== []) {
+            $name = array_shift($names);
+            $target = $this->defTargets[$name] ?? null;
+            if ($target === null || isset($defs[$name])) {
+                // A name this resolver did not hand out is the document's own.
+                continue;
+            }
+            $body = $this->shared[$target] ?? null;
+            if ($body === null) {
+                // The target never became a schema: a ring of bare references
+                // below the root, the shape resolveSchema() refuses at it.
+                throw new InvalidContract(sprintf('OpenAPI schema "%s" resolves to nothing but a reference to itself', $name));
+            }
+            $defs[$name] = $body;
+            if (!isset($this->defReferences[$name])) {
+                $references = [];
+                $this->materialize($body, $references);
+                $this->defReferences[$name] = array_keys($references);
+            }
+            array_push($names, ...$this->defReferences[$name]);
+        }
 
-    /** Whether a reference back to the target was met while it was on the path. */
-    private function wasReferencedBelow(string $target): bool
-    {
-        return ($this->path[$target] ?? false) === true;
+        return $defs;
     }
 
     /**
@@ -299,7 +313,6 @@ final class JsonPointerResolver
                 // nothing downstream could evaluate it lazily.
                 throw new InvalidContract(sprintf('Circular $ref "%s" outside a schema in %s', $reference, $this->label($file)));
             }
-            $this->path[$target] = true;
 
             return $this->merge($siblings, $this->defer($reference, $targetFile, $fragment, $file), $inSchema);
         }
@@ -312,24 +325,11 @@ final class JsonPointerResolver
             // back-reference takes. Above that horizon the reuse stays the
             // inline the first resolution produced, because the wire
             // decoders read maps there that a deferred node does not carry.
-            // The defs the first resolution collected ride along either
-            // way: the reused body's local refs point into them, and the
-            // Schema Object being resolved has to carry what they name.
             $resolved = $this->shared[$target];
-            foreach ($this->sharedDefs[$target] as $name => $def) {
-                if ($this->defs !== null && !array_key_exists($name, $this->defs)) {
-                    $this->defs[$name] = $def;
-                }
-            }
             if ($schemaDepth >= self::SHARED_DEFER_DEPTH) {
-                $name = $this->defName($targetFile, $fragment);
-                if ($this->defs !== null && !array_key_exists($name, $this->defs)) {
-                    $this->defs[$name] = $resolved;
-                }
-
                 return $this->merge($siblings, new DeferredReference(
                     $reference,
-                    $name,
+                    $this->defName($targetFile, $fragment),
                     array_intersect_key($resolved, self::DEFERRED_SHAPE_KEYWORDS),
                 ), $inSchema);
             }
@@ -345,29 +345,14 @@ final class JsonPointerResolver
             throw new InvalidContract('OpenAPI $ref chain is too deep');
         }
 
-        $this->path[$target] = false;
+        $this->path[$target] = true;
 
         try {
             $resolved = $this->resolveIn($this->lookup($targetFile, $fragment, $reference, $file), $targetFile, $referenceDepth, $inSchema, $schemaDepth);
-            $referencedBelow = $this->wasReferencedBelow($target);
         } finally {
             unset($this->path[$target]);
         }
-        if ($referencedBelow && $this->defs !== null && is_array($resolved)) {
-            // Inlined where it was first met, as every schema is, and kept as
-            // a def as well for the references that reached back to it.
-            $this->defs[$this->defName($targetFile, $fragment)] = $resolved;
-        }
         if (is_array($resolved)) {
-            // What a later reuse of this resolution has to bring with it:
-            // the defs registered below it, because the local refs the
-            // resolution emitted point into them. A Schema Object starts
-            // with none, so the map at the end of the resolution is the
-            // resolution's own; outside a schema nothing is tracked — the
-            // defs a nested schema collected are embedded in its own
-            // resolved subtree, which carries them itself. Materialized
-            // like the body, for the same reason.
-            $this->sharedDefs[$target] = array_map($this->materialize(...), $this->defs ?? []);
             // Stored materialized — no deferred reference left inside — so
             // that every later Schema Object reusing it walks a tree whose
             // materialize() pass is a comparison and not a copy.
@@ -445,13 +430,7 @@ final class JsonPointerResolver
             }
             /** @var mixed $reference */
             $reference = $branch['$ref'] ?? null;
-            // Null-ness is asked of a local copy, not the property: whether
-            // the property is still narrowed here after the resolutions below
-            // run differs between analyzers, and the null-check at the
-            // registration has to stay a live question for both — the
-            // resolutions in between save and restore the map.
-            $defs = $this->defs;
-            if (!is_string($reference) || str_starts_with($reference, '#/$defs/') || $defs === null) {
+            if (!is_string($reference) || str_starts_with($reference, '#/$defs/')) {
                 $branches[$index] = $this->resolveIn($branch, $file, $referenceDepth, inSchema: true, schemaDepth: $schemaDepth);
 
                 continue;
@@ -466,14 +445,7 @@ final class JsonPointerResolver
             if (is_array($target)) {
                 // Resolved and remembered under its target — the def is that
                 // memory, so the branch costs a reference and not a copy.
-                // The map was non-null on entry, but the resolutions in
-                // between save and restore it, so it is narrowed again
-                // rather than assumed.
-                $name = $this->defName($targetFile, $fragment);
-                if ($this->defs !== null && !array_key_exists($name, $this->defs)) {
-                    $this->defs[$name] = $this->shared[$targetFile . $fragment] ?? $target;
-                }
-                $target = new DeferredReference($reference, $name, array_intersect_key($target, self::DEFERRED_SHAPE_KEYWORDS));
+                $target = new DeferredReference($reference, $this->defName($targetFile, $fragment), array_intersect_key($target, self::DEFERRED_SHAPE_KEYWORDS));
             }
             $branches[$index] = $this->merge($siblings, $target, inSchema: true);
         }
@@ -507,22 +479,26 @@ final class JsonPointerResolver
     }
 
     /**
-     * Replaces every {@see DeferredReference} below the node — the `$defs`
-     * members included, since a cycle's back-reference lives inside one —
-     * with the local `$ref` it stands for.
+     * Replaces every {@see DeferredReference} below the node with the local
+     * `$ref` it stands for, and notes the def names the node refers to — by
+     * the references replaced here and by the ones a reused body already
+     * carries.
      *
      * @param array<array-key, mixed> $node
+     * @param array<string, true> $references
+     * @param-out array<string, true> $references
      *
      * @return array<array-key, mixed>
      */
-    private function materialize(array $node): array
+    private function materialize(array $node, array &$references = []): array
     {
         /** @var mixed $value */
         foreach ($node as $key => $value) {
             if ($value instanceof DeferredReference) {
+                $references[$value->name] = true;
                 $node[$key] = $value->toSchema();
             } elseif (is_array($value)) {
-                $materialized = $this->materialize($value);
+                $materialized = $this->materialize($value, $references);
                 // A subtree no deferred reference lives in comes back as the
                 // same array, and assigning it would only force the copy the
                 // sharing exists to avoid: a document-wide component is
@@ -531,6 +507,8 @@ final class JsonPointerResolver
                 if ($materialized !== $value) {
                     $node[$key] = $materialized;
                 }
+            } elseif ($key === '$ref' && is_string($value) && str_starts_with($value, '#/$defs/')) {
+                $references[str_replace(['~1', '~0'], ['/', '~'], substr($value, strlen('#/$defs/')))] = true;
             }
         }
 
@@ -545,7 +523,8 @@ final class JsonPointerResolver
      * the target is reached from, so two cycles through one schema share a
      * single def. The name is what a consumer sees on the compiled
      * operation; `#` is kept out of it because the local `$ref` that names
-     * it is a URI fragment.
+     * it is a URI fragment. Two targets can spell one name (`…/Foo/items`
+     * and a component called `Foo.items`); the later one is numbered.
      */
     private function defName(string $targetFile, string $fragment): string
     {
@@ -554,7 +533,15 @@ final class JsonPointerResolver
             $name = $this->graph->displayPath($targetFile) . ':' . $name;
         }
 
-        return $name === '' ? 'document' : $name;
+        $base = $name === '' ? 'document' : $name;
+        $name = $base;
+        $target = $targetFile . $fragment;
+        for ($number = 2; ($this->defTargets[$name] ?? $target) !== $target; ++$number) {
+            $name = $base . '-' . $number;
+        }
+        $this->defTargets[$name] = $target;
+
+        return $name;
     }
 
     /**

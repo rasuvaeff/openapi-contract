@@ -7,6 +7,7 @@ namespace Rasuvaeff\OpenApiContract\Tests;
 use Rasuvaeff\OpenApiContract\Internal\Exception\UnsupportedReference;
 use Rasuvaeff\OpenApiContract\Internal\Reference\DeferredReference;
 use Rasuvaeff\OpenApiContract\Internal\Reference\JsonPointerResolver;
+use Rasuvaeff\OpenApiContract\InvalidContract;
 use Rasuvaeff\OpenApiContract\SchemaDialect;
 use Testo\Assert;
 use Testo\Codecov\Covers;
@@ -291,6 +292,80 @@ final class JsonPointerResolverTest
 
         Assert::same(array_keys($resolved['$defs']), ['components.schemas.A']);
         Assert::same($resolved['properties']['b']['properties']['a'], ['$ref' => '#/$defs/components.schemas.A', 'type' => 'object']);
+    }
+
+    /**
+     * A member of a cycle finishes resolving before the schema the cycle
+     * started from. Reused on its own afterwards, it still brings the def
+     * its back-reference names, and the ones that def names in turn.
+     */
+    public function aReusedCycleMemberCarriesTheDefItRefersBackTo(): void
+    {
+        $resolver = new JsonPointerResolver(document: ['components' => ['schemas' => [
+            'A' => ['type' => 'object', 'properties' => ['b' => ['$ref' => '#/components/schemas/B'], 'n' => ['type' => 'integer']]],
+            'B' => ['type' => 'object', 'properties' => ['a' => ['$ref' => '#/components/schemas/A']]],
+        ]]]);
+        $resolver->resolve(['$ref' => '#/components/schemas/A'], inSchema: true);
+
+        $resolved = $resolver->resolve(['$ref' => '#/components/schemas/B'], inSchema: true);
+
+        Assert::same($resolved['properties']['a'], ['$ref' => '#/$defs/components.schemas.A', 'type' => 'object']);
+        Assert::same(array_keys($resolved['$defs']), ['components.schemas.A']);
+        Assert::same($resolved['$defs']['components.schemas.A']['properties']['n'], ['type' => 'integer']);
+    }
+
+    /** A schema carries the defs it reaches and none a sibling happened to need. */
+    public function carriesOnlyTheDefsItReaches(): void
+    {
+        $deep = static fn(string $name): array => ['type' => 'object', 'properties' => ['x' => ['type' => 'object', 'properties' => ['y' => ['$ref' => '#/components/schemas/' . $name]]]]];
+        $resolver = new JsonPointerResolver(document: ['components' => ['schemas' => [
+            'One' => ['type' => 'string'],
+            'Two' => ['type' => 'integer'],
+            'First' => $deep('One'),
+            'Second' => $deep('Two'),
+        ]]]);
+        $both = ['type' => 'object', 'properties' => ['1st' => ['$ref' => '#/components/schemas/First'], '2nd' => ['$ref' => '#/components/schemas/Second']]];
+        $resolver->resolve(['allOf' => [['$ref' => '#/components/schemas/One'], ['$ref' => '#/components/schemas/Two']]], inSchema: true);
+        Assert::same(array_keys($resolver->resolve($both, inSchema: true)['$defs']), ['components.schemas.One', 'components.schemas.Two']);
+
+        $second = $resolver->resolve(['$ref' => '#/components/schemas/Second'], inSchema: true);
+
+        Assert::same($second['$defs'], ['components.schemas.Two' => ['type' => 'integer']]);
+    }
+
+    /** `Foo/items` and a component called `Foo.items` spell one name, and are two defs. */
+    public function givesTwoTargetsThatSpellOneNameTwoDefs(): void
+    {
+        $resolver = new JsonPointerResolver(document: ['s' => [
+            'Foo' => ['items' => ['type' => 'string']],
+            'Foo.items' => ['type' => 'integer'],
+        ]]);
+        $nested = static fn(string $reference): array => ['properties' => ['m' => ['$ref' => $reference]]];
+
+        $resolved = $resolver->resolve(['allOf' => [
+            ['$ref' => '#/s/Foo/items'],
+            ['$ref' => '#/s/Foo.items'],
+            $nested('#/s/Foo/items'),
+            $nested('#/s/Foo.items'),
+        ]], inSchema: true);
+
+        Assert::same($resolved['$defs'], ['s.Foo.items' => ['type' => 'string'], 's.Foo.items-2' => ['type' => 'integer']]);
+        Assert::same($resolved['allOf'][3]['properties']['m']['$ref'], '#/$defs/s.Foo.items-2');
+    }
+
+    public function refusesARingOfBareReferencesBelowTheRoot(): void
+    {
+        $resolver = new JsonPointerResolver(document: ['components' => ['schemas' => [
+            'A' => ['$ref' => '#/components/schemas/B'],
+            'B' => ['$ref' => '#/components/schemas/A'],
+        ]]]);
+
+        try {
+            $resolver->resolve(['properties' => ['a' => ['$ref' => '#/components/schemas/A']]], inSchema: true);
+            Assert::fail('A ring with no schema in it was accepted');
+        } catch (InvalidContract $exception) {
+            Assert::same($exception->getMessage(), 'OpenAPI schema "components.schemas.A" resolves to nothing but a reference to itself');
+        }
     }
 
     public function keepsA31SiblingOfABackReferenceAsAConjunction(): void
@@ -678,7 +753,7 @@ final class JsonPointerResolverTest
                 ['$ref' => '#/$defs/components.schemas.Leaf', 'type' => 'string'],
             ],
         );
-        Assert::same(array_keys($resolved['$defs']), ['components.schemas.Leaf', 'components.schemas.Node']);
+        Assert::same(array_keys($resolved['$defs']), ['components.schemas.Node', 'components.schemas.Leaf']);
         Assert::same($resolved['$defs']['components.schemas.Node']['properties']['child']['oneOf'][0], ['$ref' => '#/$defs/components.schemas.Node', 'type' => 'object']);
     }
 }
