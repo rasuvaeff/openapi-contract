@@ -58,7 +58,7 @@ enum OpaqueBodyVerdict
      *
      * @param array<string, mixed> $schema
      */
-    private static function isStringSchema(array $schema): bool
+    public static function isStringSchema(array $schema): bool
     {
         /** @var mixed $type */
         $type = $schema['type'] ?? null;

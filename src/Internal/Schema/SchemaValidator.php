@@ -458,17 +458,29 @@ final class SchemaValidator
         }
         /** @var mixed $discriminatorValue */
         $discriminatorValue = $value->{$propertyName} ?? null;
-        if (!is_string($discriminatorValue)) {
+        /** @var mixed $default */
+        $default = $discriminator->defaultMapping ?? null;
+        if (!is_string($discriminatorValue) && !is_string($default)) {
             return null;
         }
         /** @var mixed $mapping */
         $mapping = $discriminator->mapping ?? null;
         /** @var mixed $mapped */
-        $mapped = $mapping instanceof \stdClass ? $mapping->{$discriminatorValue} ?? null : null;
-        $name = $this->componentName(is_string($mapped) ? $mapped : $discriminatorValue);
+        $mapped = $mapping instanceof \stdClass && is_string($discriminatorValue) ? $mapping->{$discriminatorValue} ?? null : null;
         /** @var mixed $branches */
         $branches = $schema->{$keyword} ?? null;
-        $index = is_array($branches) ? $this->branchIndex($branches, $name) : null;
+        $index = null;
+        // The value's own branch, then the one OAS 3.2 names for a value that
+        // is absent or has none.
+        /** @var mixed $target */
+        foreach ([is_string($mapped) ? $mapped : $discriminatorValue, $default] as $target) {
+            if ($index === null && is_string($target) && is_array($branches)) {
+                $index = $this->branchIndex($branches, $this->componentName($target));
+            }
+        }
+        if ($index === null && !is_string($discriminatorValue)) {
+            return null;
+        }
         if ($index === null) {
             return new SchemaFailure(
                 path: [...$this->dataPath($error), $propertyName],

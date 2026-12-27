@@ -41,7 +41,13 @@ make release-check
 ## Invariants & gotchas
 
 - OAS 3.0 Schema Objects are not Draft 2020-12 schemas. Keep the 3.0
-  normalization path separate from the native 3.1 path.
+  normalization path separate from the native 3.1/3.2 path.
+- What OAS 3.2 added is read under `SchemaDialect::OpenApi32` only; a 3.0 or
+  3.1 document with the same fields keeps its verdicts. The methods of a Path
+  Item come from `PathItemOperations` alone: a second list of them somewhere
+  is how an operation goes unchecked. A 3.2 field that is not evaluated yet
+  (`itemSchema`, positional and nested encoding) is refused at load in
+  `SequentialMedia`.
 - Unknown `jsonSchemaDialect` and `$schema` values are errors, not annotations.
 - `fromFile()` resolves multi-file documents: relative `$ref`s to sibling
   JSON/YAML files inside the entry file's directory tree, with traversal,

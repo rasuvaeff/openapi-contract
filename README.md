@@ -10,7 +10,7 @@
 [Русская версия](README.ru.md)
 
 Framework-neutral validation of PSR-7 request/response exchanges against
-OpenAPI 3.0 and 3.1 contracts.
+OpenAPI 3.0, 3.1 and 3.2 contracts.
 
 > Using an AI coding assistant? [llms.txt](llms.txt) is a compact,
 > self-contained API reference for this package.
@@ -73,11 +73,11 @@ base classes stay what they were — `\InvalidArgumentException` and
 `\RuntimeException` — so existing catches keep working.
 
 A header parameter named `Accept`, `Content-Type` or `Authorization` is
-ignored, as both specifications require: HTTP gives those three a meaning of
+ignored, as the specification requires: HTTP gives those three a meaning of
 their own, and OpenAPI describes them elsewhere — content negotiation by the
 `content` map, authentication by the security schemes. Under OAS 3.0 a
 `requestBody` on `GET`, `HEAD` or `DELETE` is ignored too, which is what that
-dialect tells consumers to do; OAS 3.1 permits it and it is validated.
+dialect tells consumers to do; from OAS 3.1 on it is permitted and validated.
 
 Every path-template placeholder must have an effective `in: path` parameter
 with the same name and explicit `required: true`; extra path parameters are
@@ -100,7 +100,7 @@ exception type.
 `$ref` siblings are read by the dialect the document declares. In 3.0 they are
 ignored everywhere — the specification says a Reference Object's added
 properties "SHALL be ignored", and a 3.0 Schema Object holds a Reference
-Object rather than a 2020-12 schema. In 3.1 a Reference Object keeps only
+Object rather than a 2020-12 schema. From 3.1 on a Reference Object keeps only
 `summary` and `description`, which override the referenced ones, while a
 Schema Object's siblings apply *in addition* to what the reference brings, as
 2020-12 requires: `{$ref: Count, maximum: 10}` asserts both `Count` and the
@@ -260,7 +260,7 @@ placeholder may share its segment with literals (`/report.{format}`,
 
 #### Webhooks
 
-An OpenAPI 3.1 `webhooks` map is compiled too, one `Operation` per method
+The `webhooks` map of OpenAPI 3.1 and later is compiled too, one `Operation` per method
 each entry declares, and a delivery is validated by the name the receiver
 knows it under:
 
@@ -286,8 +286,8 @@ present, otherwise `WEBHOOK <METHOD> <name>`; it is reachable through
 `Operation::$webhook` (`null` for a path operation), and its violations
 point under `/webhooks/<name>` in the document. A delivery for a name the
 document does not declare, or a method the entry does not, is a single
-`request.operation.unknown` violation, as an unmatched request is. A 3.1
-document may declare only `webhooks`; one that declares neither `paths`
+`request.operation.unknown` violation, as an unmatched request is. From
+3.1 on a document may declare only `webhooks`; one that declares neither `paths`
 nor `webhooks` operations is refused, and so is a 3.0 document carrying a
 `webhooks` member, which that version does not have.
 
@@ -341,15 +341,83 @@ never re-reads the raw document to learn that `apiKey` lives in the
 `X-Api-Key` header. Each scheme carries `type` plus exactly the fields its
 type defines: `apiKey` — `name`, `in` (`query`/`header`/`cookie`); `http` —
 `scheme`, optional `bearerFormat`; `oauth2` — `flows` with the declared
-`implicit`/`password`/`clientCredentials`/`authorizationCode` flows, each
+`implicit`/`password`/`clientCredentials`/`authorizationCode` flows (and
+`deviceAuthorization` in 3.2), each
 with its URLs and `scopes`; `openIdConnect` — `openIdConnectUrl`;
-`mutualTLS` (OpenAPI 3.1 only) — nothing else. Descriptions and extensions
+`mutualTLS` (not in OpenAPI 3.0) — nothing else. Descriptions and extensions
 are dropped. A scheme without a supported `type`, or missing a field its type
 requires, fails closed as `InvalidContract` at compile time. Two things are
 checked for shape only: an `oauth2` scheme whose `flows` object declares no
 flow compiles to an empty `flows`, and the URL fields (`tokenUrl`,
 `authorizationUrl`, `refreshUrl`, `openIdConnectUrl`) must be non-empty
 strings but are not parsed as URLs.
+
+### OpenAPI 3.2
+
+A `3.2.x` document compiles with the rules of 3.1 plus what the version
+added. Everything below applies to 3.2 documents only: under 3.0 and 3.1 the
+same fields are unknown to the specification and are read past, as before.
+
+```php
+$contract = Contract::fromArray([
+    'openapi' => '3.2.0',
+    'info' => ['title' => 'Search', 'version' => '1'],
+    'paths' => ['/orders' => [
+        'get' => [
+            'parameters' => [[
+                'name' => 'filter',
+                'in' => 'querystring',
+                'content' => ['application/x-www-form-urlencoded' => ['schema' => [
+                    'type' => 'object',
+                    'properties' => ['page' => ['type' => 'integer']],
+                    'additionalProperties' => false,
+                ]]],
+            ]],
+            'responses' => ['200' => ['description' => 'ok']],
+        ],
+        'additionalOperations' => ['LINK' => ['responses' => ['204' => ['description' => 'linked']]]],
+    ]],
+]);
+
+$contract->validateRequest(new ServerRequest('GET', '/orders?page=2'))->isValid(); // true
+$contract->operation('LINK /orders')->method;                                      // 'LINK'
+```
+
+| Feature | How it is read |
+|---|---|
+| `query` | an operation like any other, key `QUERY /path` |
+| `additionalOperations` | one operation per key, webhooks included. The method is matched in the case it is written in (`LINK` is not `link`); a method that has a field of its own is refused there |
+| `in: querystring` | the whole query string as one value of the one media type its `content` declares: a form (`+` is a space), a JSON type, or any other type with a string schema or none (percent-decoded, `+` stays `+`). An empty query counts as absent. It excludes `in: query` parameters and a second `in: querystring` |
+| `style: cookie` | the name and the value are taken as they travel, without percent-decoding; `style: form` still decodes. `explode: false` with an array or an object is refused |
+| `deviceAuthorization` | an OAuth flow with `deviceAuthorizationUrl` and `tokenUrl` |
+| `discriminator.defaultMapping` | names the branch to report on when the value is absent or names none; as with the rest of `discriminator`, never the verdict |
+| `$self` | an absolute `$self` is recognised in a `$ref` that repeats it, which makes it a same-document reference |
+| `$schema`, `jsonSchemaDialect` | JSON Schema 2020-12 and the two published 3.2 dialects, `…/oas/3.2/dialect/2025-09-17` and `…/2026-02-26` |
+
+The violations of an `in: querystring` parameter have the location
+`querystring` and point at the schema under its `content`. In
+`Operation::$parameters` it carries `content`, and `schema` repeats the schema
+declared there. Because the whole query is one value, an API key sent in the
+query is a part of it: a form schema with `additionalProperties: false` has to
+declare the key's name.
+
+Not supported yet, and refused when the document loads:
+
+- `itemSchema`, whatever the media type, so streams (`application/jsonl`,
+  `text/event-stream`, `multipart/mixed` read item by item) cannot be
+  described; a sequential media type with an ordinary non-string `schema`
+  loads and yields `*.body.unsupported`, as it does under 3.1;
+- `prefixEncoding` and `itemEncoding` of a multipart body, and an `encoding`
+  nested in another one;
+- a `$ref` to another file from a document that declares `$self`, and a
+  reference to another document by its `$self`;
+- a security requirement that names a scheme by URI.
+
+A path template that repeats a parameter name (`/a/{id}/b/{id}`) is refused
+too: 3.2 forbids it in so many words. The annotations 3.2 added (`summary` of
+a response, `deprecated` and `oauth2MetadataUrl` of a security scheme, `kind`
+and `parent` of a tag, `name` of a server) do not affect a verdict; those of a
+security scheme are dropped with its other annotations.
 
 ### Validating exchanges
 
@@ -476,7 +544,8 @@ bounded fields, depth, item counts, and expected/actual values, and the
 can be checked: a violation of the body as a whole — the instance path
 `$` — is redacted wholesale, because its member names are the
 application's and there is no name to check, and so is a cookie, which is
-a credential carrier by definition whatever the document named it. A body
+a credential carrier by definition whatever the document named it, and an
+`in: querystring` value that stayed a string, which is the whole query. A body
 violation that names its member is rendered like a parameter: any member
 whose name matches the credential pattern (`authorization`, `api_key`,
 `token`, `secret`, `password`, `cookie`) is replaced, and a member or
@@ -550,7 +619,7 @@ $check->accepts($value, $schema, $operation->dialect);
 `Operation::$dialect` is filled by compilation from the document's `openapi`
 version — `SchemaDialect::OpenApi30` or `SchemaDialect::OpenApi31` — because
 the dialect decides how a schema is read: 3.0 spells nullability as
-`nullable: true` and the exclusive bounds as booleans, 3.1 as a type union and
+`nullable: true` and the exclusive bounds as booleans, 3.1 and 3.2 as a type union and
 as numbers. A schema a dialect cannot read raises `InvalidContract` rather
 than being silently read as something else.
 

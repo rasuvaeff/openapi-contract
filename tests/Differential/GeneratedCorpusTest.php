@@ -101,6 +101,25 @@ final class GeneratedCorpusTest
         }
     }
 
+    /** A 3.1 document that uses nothing 3.2 added means the same under either version. */
+    public function aDocumentReadAsOpenApi32GetsTheSameViolations(): void
+    {
+        $document = self::corpus()['documents']['zoo'];
+        Assert::same($document['openapi'], '3.1.0');
+        $later = Contract::fromArray(['openapi' => '3.2.0'] + $document);
+        $replayed = 0;
+        foreach (self::corpus()['cases'] as $case) {
+            if ($case['document'] !== 'zoo') {
+                continue;
+            }
+            $request = $this->request($case);
+            Assert::equals($later->validateRequest($request), $this->contract('zoo')->validateRequest($request));
+            ++$replayed;
+        }
+
+        Assert::true($replayed > 100);
+    }
+
     /**
      * Says which version of this package the corpus was recorded against, so a
      * failure reads as "these verdicts were true at 0.6.0" rather than as an

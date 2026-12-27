@@ -137,6 +137,10 @@ final readonly class ValidationResultFormatter
      * parameter: `sid` matches nothing, and the value it carried used to be
      * printed into the message an application logs.
      *
+     * A query string judged as one value is redacted while it is a string:
+     * it is every parameter of the request at once, and only the decoded
+     * object has member names to check.
+     *
      * Everything else is named — by the instance path when the value is a
      * scalar, and by its own keys when it is a container, both of which the
      * document declares. Redacting those locations outright, as this did, left
@@ -148,6 +152,9 @@ final readonly class ValidationResultFormatter
     private function redactsActual(Violation $violation): bool
     {
         if (($violation->location === 'body' && $violation->instancePath === '$') || $violation->location === 'cookie') {
+            return true;
+        }
+        if ($violation->location === 'querystring' && is_string($violation->actual)) {
             return true;
         }
 

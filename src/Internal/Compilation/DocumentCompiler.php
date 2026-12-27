@@ -7,6 +7,9 @@ namespace Rasuvaeff\OpenApiContract\Internal\Compilation;
 use Rasuvaeff\OpenApiContract\Internal\Exception\UnsupportedDialect;
 use Rasuvaeff\OpenApiContract\Internal\Reference\DocumentGraph;
 use Rasuvaeff\OpenApiContract\Internal\Reference\JsonPointerResolver;
+use Rasuvaeff\OpenApiContract\Internal\Schema\SchemaCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Serialization\ParameterKind;
+use Rasuvaeff\OpenApiContract\Internal\Validation\SchemaValueDecoder;
 use Rasuvaeff\OpenApiContract\InvalidContract;
 use Rasuvaeff\OpenApiContract\Limits;
 use Rasuvaeff\OpenApiContract\Operation;
@@ -43,7 +46,7 @@ final readonly class DocumentCompiler
      *
      * @var list<string>
      */
-    private const array BODYLESS_METHODS_IN_30 = ['delete', 'get', 'head'];
+    private const array BODYLESS_METHODS_IN_30 = ['DELETE', 'GET', 'HEAD'];
 
     /** The nesting `json_encode` admits by default. */
     private const int MAXIMUM_SCHEMA_DEPTH = 512;
@@ -71,11 +74,18 @@ final readonly class DocumentCompiler
     public function compile(array $document, ?DocumentGraph $graph = null, int $resolvedNodes = Limits::DEFAULT_RESOLVED_NODES, ?array $only = null): CompiledDocument
     {
         $version = $document['openapi'] ?? null;
-        if (!is_string($version) || !preg_match('/^3\.(0|1)\.[0-9]+$/', $version)) {
+        if (!is_string($version) || !preg_match('/^3\.([012])\.[0-9]+\z/', $version, $minor)) {
             throw UnsupportedVersion::forVersion(is_string($version) ? $version : 'missing');
         }
-        $dialect = str_starts_with($version, '3.0.') ? SchemaDialect::OpenApi30 : SchemaDialect::OpenApi31;
+        $dialect = match ($minor[1]) {
+            '0' => SchemaDialect::OpenApi30,
+            '1' => SchemaDialect::OpenApi31,
+            default => SchemaDialect::OpenApi32,
+        };
         $this->assertDocumentDialect($document, $dialect);
+        if ($dialect === SchemaDialect::OpenApi32) {
+            $this->assertSelf($document);
+        }
         if ($dialect === SchemaDialect::OpenApi30 && array_key_exists('webhooks', $document)) {
             // `webhooks` is a 3.1 keyword. Under 3.0 it is an unknown root
             // member, and this package refuses those rather than reading past
@@ -136,7 +146,7 @@ final readonly class DocumentCompiler
             if ($only !== null) {
                 // before resolution: an unselected operation must not be able
                 // to refuse the document through a reference of its own
-                $pathItem = $this->selected($pathItem, $pathString, $only);
+                $pathItem = $this->selected($pathItem, $pathString, $only, $dialect);
 
                 if ($pathItem === []) {
                     continue;
@@ -146,54 +156,50 @@ final readonly class DocumentCompiler
 
             if ($only !== null) {
                 // again: a referenced Path Item shows its operations only now
-                $pathItem = $this->selected($pathItem, $pathString, $only);
+                $pathItem = $this->selected($pathItem, $pathString, $only, $dialect);
             }
             $pathServers = $this->servers($pathItem['servers'] ?? null, $rootServers);
             $pathParameters = $this->parameterList($pathItem['parameters'] ?? null, sprintf('path item "%s"', $pathString));
-            foreach (['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as $method) {
-                if (!array_key_exists($method, $pathItem)) {
-                    continue;
-                }
-                $raw = $pathItem[$method];
+            foreach (PathItemOperations::of($pathItem, $dialect, sprintf('path item "%s"', $pathString)) as ['method' => $method, 'field' => $field, 'raw' => $raw]) {
                 if (!is_array($raw)) {
-                    throw new InvalidContract(sprintf('Operation at %s %s must be an object', strtoupper($method), $pathString));
+                    throw new InvalidContract(sprintf('Operation at %s %s must be an object', $method, $pathString));
                 }
                 /** @var array<array-key, mixed> $raw */
-                $operationId = $this->operationId($raw, sprintf('Operation at %s %s', strtoupper($method), $pathString));
-                $key = $operationId ?? strtoupper($method) . ' ' . $pathString;
+                $operationId = $this->operationId($raw, sprintf('Operation at %s %s', $method, $pathString));
+                $key = $operationId ?? $method . ' ' . $pathString;
                 if (isset($identities[$key])) {
                     throw new InvalidContract(sprintf('Duplicate operation identity "%s"', $key));
                 }
                 $identities[$key] = true;
-                $where = sprintf('operation %s %s', strtoupper($method), $pathString);
+                $where = sprintf('operation %s %s', $method, $pathString);
                 $rawParameters = $this->parameterList($raw['parameters'] ?? null, $where);
                 $normalizedTemplate = preg_replace('/\{[^{}]+\}/', '{}', $pathString);
                 if (!is_string($normalizedTemplate)) {
                     throw new \LogicException('Path template normalization failed');
                 }
-                $templateKey = strtoupper($method) . ' ' . $normalizedTemplate;
+                $templateKey = $method . ' ' . $normalizedTemplate;
                 if (isset($templates[$templateKey]) && $templates[$templateKey] !== $pathString) {
                     throw new InvalidContract(sprintf(
                         'Ambiguous OpenAPI paths "%s" and "%s" for method %s',
                         $templates[$templateKey],
                         $pathString,
-                        strtoupper($method),
+                        $method,
                     ));
                 }
                 $templates[$templateKey] = $pathString;
-                $parameters = $this->parameters($pathParameters, $rawParameters, $pathString, $method);
-                $this->assertPathParameters($pathString, $parameters);
+                $parameters = $this->parameters($pathParameters, $rawParameters, $pathString, $method, $field, $dialect);
+                $this->assertPathParameters($pathString, $parameters, $dialect);
                 $servers = $this->servers($raw['servers'] ?? null, $pathServers);
                 $operations[$key] = new Operation(
                     key: $key,
                     operationId: $operationId,
-                    method: strtoupper($method),
+                    method: $method,
                     path: $pathString,
                     parameters: $parameters,
                     requestBody: $dialect === SchemaDialect::OpenApi30 && in_array($method, self::BODYLESS_METHODS_IN_30, strict: true)
                         ? []
-                        : $this->requestBody($raw['requestBody'] ?? null, $where),
-                    responses: $this->resolvedResponses($raw['responses'] ?? null, $where),
+                        : $this->requestBody($raw['requestBody'] ?? null, $where, $dialect),
+                    responses: $this->resolvedResponses($raw['responses'] ?? null, $where, $dialect),
                     security: array_key_exists('security', $raw)
                         ? $this->securityRequirements($raw['security'], $schemeNames)
                         : $rootSecurity,
@@ -223,28 +229,23 @@ final readonly class DocumentCompiler
             $webhook = $resolver->resolve($rawWebhook);
             $webhookParameters = $this->parameterList($webhook['parameters'] ?? null, sprintf('webhook "%s"', $name));
             $compiled = [];
-            foreach (['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as $method) {
-                if (!array_key_exists($method, $webhook)) {
-                    continue;
-                }
-                /** @var mixed $raw */
-                $raw = $webhook[$method];
+            foreach (PathItemOperations::of($webhook, $dialect, sprintf('webhook "%s"', $name)) as ['method' => $method, 'field' => $field, 'raw' => $raw]) {
                 if (!is_array($raw)) {
-                    throw new InvalidContract(sprintf('Webhook operation at %s "%s" must be an object', strtoupper($method), $name));
+                    throw new InvalidContract(sprintf('Webhook operation at %s "%s" must be an object', $method, $name));
                 }
                 /** @var array<array-key, mixed> $raw */
-                $operationId = $this->operationId($raw, sprintf('Webhook operation at %s "%s"', strtoupper($method), $name));
+                $operationId = $this->operationId($raw, sprintf('Webhook operation at %s "%s"', $method, $name));
                 // A webhook has no path for the fallback identity to be made
                 // of, and its name is not a path: `WEBHOOK POST newPet` cannot
                 // collide with `POST /newPet`.
-                $key = $operationId ?? 'WEBHOOK ' . strtoupper($method) . ' ' . $name;
+                $key = $operationId ?? 'WEBHOOK ' . $method . ' ' . $name;
                 if (isset($identities[$key])) {
                     throw new InvalidContract(sprintf('Duplicate operation identity "%s"', $key));
                 }
                 $identities[$key] = true;
-                $where = sprintf('webhook operation %s "%s"', strtoupper($method), $name);
+                $where = sprintf('webhook operation %s "%s"', $method, $name);
                 $rawParameters = $this->parameterList($raw['parameters'] ?? null, $where);
-                $parameters = $this->parameters($webhookParameters, $rawParameters, $name, $method, container: 'webhooks');
+                $parameters = $this->parameters($webhookParameters, $rawParameters, $name, $method, $field, $dialect, container: 'webhooks');
                 foreach ($parameters as $parameter) {
                     if ($parameter['in'] === 'path') {
                         // Nothing in a delivery names a webhook but the
@@ -256,11 +257,11 @@ final readonly class DocumentCompiler
                 $compiled[] = new Operation(
                     key: $key,
                     operationId: $operationId,
-                    method: strtoupper($method),
+                    method: $method,
                     path: '',
                     parameters: $parameters,
-                    requestBody: $this->requestBody($raw['requestBody'] ?? null, $where),
-                    responses: $this->resolvedResponses($raw['responses'] ?? null, $where),
+                    requestBody: $this->requestBody($raw['requestBody'] ?? null, $where, $dialect),
+                    responses: $this->resolvedResponses($raw['responses'] ?? null, $where, $dialect),
                     security: array_key_exists('security', $raw)
                         ? $this->securityRequirements($raw['security'], $schemeNames)
                         : $rootSecurity,
@@ -309,27 +310,16 @@ final readonly class DocumentCompiler
      * @param list<string> $only
      * @return array<array-key, mixed>
      */
-    private function selected(array $pathItem, string $path, array $only): array
+    private function selected(array $pathItem, string $path, array $only, SchemaDialect $dialect): array
     {
-        $kept = array_key_exists('$ref', $pathItem);
-
-        foreach (['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as $method) {
-            if (!array_key_exists($method, $pathItem)) {
-                continue;
-            }
-            /** @var mixed $raw */
-            $raw = $pathItem[$method];
+        [$pathItem, $kept] = PathItemOperations::filter($pathItem, $dialect, static function (string $method, mixed $raw) use ($path, $only): bool {
             /** @var mixed $operationId */
             $operationId = is_array($raw) ? $raw['operationId'] ?? null : null;
 
-            if (in_array(is_string($operationId) ? $operationId : strtoupper($method) . ' ' . $path, $only, strict: true)) {
-                $kept = true;
-            } else {
-                unset($pathItem[$method]);
-            }
-        }
+            return in_array(is_string($operationId) ? $operationId : $method . ' ' . $path, $only, strict: true);
+        });
 
-        return $kept ? $pathItem : [];
+        return $kept || array_key_exists('$ref', $pathItem) ? $pathItem : [];
     }
 
     /** An annotation that is not a string says nothing; it is never a reason to refuse a document. */
@@ -372,11 +362,26 @@ final readonly class DocumentCompiler
         if (!is_string($value)) {
             throw UnsupportedDialect::forUri('non-string');
         }
-        if ($dialect === SchemaDialect::OpenApi30 || !in_array($value, [
-            'https://json-schema.org/draft/2020-12/schema',
-            'https://spec.openapis.org/oas/3.1/dialect/base',
-        ], strict: true)) {
+        if (!in_array($value, SchemaCompiler::dialectUris($dialect), strict: true)) {
             throw UnsupportedDialect::forUri($value);
+        }
+    }
+
+    /**
+     * `$self` is the base every relative reference of the document is
+     * resolved against, so one that cannot be read is an error even where
+     * the document has no such reference.
+     *
+     * @param array<string, mixed> $document
+     */
+    private function assertSelf(array $document): void
+    {
+        if (!array_key_exists('$self', $document)) {
+            return;
+        }
+        $self = $document['$self'];
+        if (!is_string($self) || $self === '' || str_contains($self, '#')) {
+            throw new InvalidContract('OpenAPI $self must be a URI reference without a fragment');
         }
     }
 
@@ -501,6 +506,8 @@ final readonly class DocumentCompiler
         array $operation,
         string $pathString,
         string $method,
+        array $field,
+        SchemaDialect $dialect,
         string $container = 'paths',
     ): array {
         // A Path Item's parameters and an Operation's are merged for lookup,
@@ -513,8 +520,8 @@ final readonly class DocumentCompiler
                 array_values($path),
             ],
             [
-                sprintf('/%s/%s/%s/parameters', $container, $this->escapePointer($pathString), $method),
-                sprintf('operation %s %s', strtoupper($method), $pathString),
+                sprintf('/%s/%s/%s/parameters', $container, $this->escapePointer($pathString), implode('/', array_map($this->escapePointer(...), $field))),
+                sprintf('operation %s %s', $method, $pathString),
                 array_values($operation),
             ],
         ];
@@ -527,7 +534,7 @@ final readonly class DocumentCompiler
             // dropped whichever declaration was stricter.
             $declared = [];
             foreach (array_keys($declarations) as $index) {
-                foreach ($this->parameter($declarations[$index], sprintf('%s/%d', $pointer, $index)) as $key => $parameter) {
+                foreach ($this->parameter($declarations[$index], sprintf('%s/%d', $pointer, $index), $dialect) as $key => $parameter) {
                     if (in_array($key, $declared, strict: true)) {
                         throw new InvalidContract(sprintf(
                             'Duplicate OpenAPI parameter "%s" in %s of %s',
@@ -542,6 +549,8 @@ final readonly class DocumentCompiler
             }
         }
 
+        QueryStringParameter::assertAlone($result, sprintf('operation %s %s', $method, $pathString));
+
         return array_values($result);
     }
 
@@ -549,14 +558,14 @@ final readonly class DocumentCompiler
      * @param non-empty-string $specPointer
      * @return array<string, CompiledParameter>
      */
-    private function parameter(mixed $raw, string $specPointer): array
+    private function parameter(mixed $raw, string $specPointer, SchemaDialect $dialect): array
     {
         if (!is_array($raw)) {
             throw new InvalidContract('OpenAPI parameter must be an object');
         }
         $name = $raw['name'] ?? null;
         $in = $raw['in'] ?? null;
-        if (!is_string($name) || $name === '' || !is_string($in) || !in_array($in, ['path', 'query', 'header', 'cookie'], strict: true)) {
+        if (!is_string($name) || $name === '' || !is_string($in) || !in_array($in, $this->parameterLocations($dialect), strict: true)) {
             throw new InvalidContract('OpenAPI parameter must have a valid name and location');
         }
         if ($in === 'header' && in_array(strtolower($name), self::IGNORED_HEADER_PARAMETERS, strict: true)) {
@@ -567,6 +576,9 @@ final readonly class DocumentCompiler
             // header everywhere.
             return [];
         }
+        if ($in === 'querystring') {
+            return ['querystring:' . $name => $this->queryStringParameter($name, $raw, $specPointer, $dialect)];
+        }
         /** @var mixed $schemaValue */
         $schemaValue = $raw['schema'] ?? null;
         $schema = $this->resolvedSchema($schemaValue);
@@ -576,7 +588,7 @@ final readonly class DocumentCompiler
         /** @var mixed $explodeValue */
         $explodeValue = $raw['explode'] ?? null;
         $style = is_string($styleValue) ? $styleValue : ($in === 'query' || $in === 'cookie' ? 'form' : 'simple');
-        $this->assertSupportedStyle($name, $in, $style, $raw);
+        $this->assertSupportedStyle($name, $in, $style, $raw, $dialect);
         // A flag written as the string "true" used to read as its default,
         // which made a required parameter optional — the one-bit form of a
         // declaration that says something wrong ending up weaker than one that
@@ -591,7 +603,7 @@ final readonly class DocumentCompiler
             'in' => $in,
             'required' => ($raw['required'] ?? false) === true,
             'style' => $style,
-            'explode' => is_bool($explodeValue) ? $explodeValue : $style === 'form',
+            'explode' => is_bool($explodeValue) ? $explodeValue : in_array($style, ['form', 'cookie'], strict: true),
             'allowReserved' => ($raw['allowReserved'] ?? false) === true,
             'schema' => $schema,
             ...is_string($raw['description'] ?? null) ? ['description' => $raw['description']] : [],
@@ -599,8 +611,59 @@ final readonly class DocumentCompiler
             ...array_key_exists('examples', $raw) ? ['examples' => $this->namedExamples($name, $raw['examples'])] : [],
             'specPointer' => $specPointer,
         ];
+        if ($style === 'cookie' && !$parameter['explode'] && (new SchemaValueDecoder())->kind($schema) !== ParameterKind::Scalar) {
+            // The comma that would join the items is not a legal cookie octet.
+            throw new UnsupportedSerialization(sprintf('Parameter "%s" of style "cookie" must not declare explode: false for an array or an object', $name));
+        }
 
         return [$key => $parameter];
+    }
+
+    /** @return list<string> */
+    private function parameterLocations(SchemaDialect $dialect): array
+    {
+        return ['path', 'query', 'header', 'cookie', ...$dialect === SchemaDialect::OpenApi32 ? ['querystring'] : []];
+    }
+
+    /**
+     * The whole query string as one value. `schema` repeats the one `content`
+     * declares, so a consumer reads it where every parameter has it; the
+     * serialization fields hold their defaults and are not applied.
+     *
+     * @param non-empty-string $name
+     * @param array<array-key, mixed> $raw
+     * @param non-empty-string $specPointer
+     * @return CompiledParameter
+     */
+    private function queryStringParameter(string $name, array $raw, string $specPointer, SchemaDialect $dialect): array
+    {
+        $position = sprintf('parameter "%s"', $name);
+        $this->assertBoolean($raw['required'] ?? null, $position, 'required');
+        $content = QueryStringParameter::content($name, $raw);
+        $this->assertContent($content, $position, $dialect);
+        $mediaType = array_key_first($content);
+        $media = $this->object($content[$mediaType], $position);
+        $schema = $this->resolvedSchema($media['schema'] ?? null);
+        /** @var array<array-key, mixed> $encoding `assertContent()` has checked the shape */
+        $encoding = $media['encoding'] ?? [];
+        QueryStringParameter::assertSupported($name, $mediaType, $schema, $encoding);
+        /** @var CompiledParameter $parameter */
+        $parameter = [
+            'name' => $name,
+            'in' => 'querystring',
+            'required' => ($raw['required'] ?? false) === true,
+            'style' => 'form',
+            'explode' => true,
+            'allowReserved' => false,
+            'schema' => $schema,
+            'content' => $content,
+            ...is_string($raw['description'] ?? null) ? ['description' => $raw['description']] : [],
+            ...array_key_exists('example', $raw) ? ['example' => $raw['example']] : [],
+            ...array_key_exists('examples', $raw) ? ['examples' => $this->namedExamples($name, $raw['examples'])] : [],
+            'specPointer' => $specPointer,
+        ];
+
+        return $parameter;
     }
 
     /**
@@ -624,7 +687,7 @@ final readonly class DocumentCompiler
     /**
      * @param list<CompiledParameter> $parameters
      */
-    private function assertPathParameters(string $template, array $parameters): void
+    private function assertPathParameters(string $template, array $parameters, SchemaDialect $dialect): void
     {
         $matched = preg_match_all('/\{([^{}]+)\}/', $template, $matches);
         if ($matched === false) {
@@ -632,6 +695,10 @@ final readonly class DocumentCompiler
         }
         /** @var list<string> $placeholders */
         $placeholders = $matches[1] ?? [];
+        if ($dialect === SchemaDialect::OpenApi32 && $placeholders !== array_unique($placeholders)) {
+            // Spelled out since 3.2; the versions before it say nothing.
+            throw new InvalidContract(sprintf('Path template "%s" names a path parameter more than once', $template));
+        }
         $declared = [];
         foreach ($parameters as $parameter) {
             if ($parameter['in'] !== 'path') {
@@ -665,7 +732,7 @@ final readonly class DocumentCompiler
     }
 
     /** @param array<array-key, mixed> $parameter */
-    private function assertSupportedStyle(string $name, string $in, string $style, array $parameter): void
+    private function assertSupportedStyle(string $name, string $in, string $style, array $parameter, SchemaDialect $dialect): void
     {
         if (array_key_exists('content', $parameter)) {
             throw new UnsupportedSerialization(sprintf('Parameter "%s" uses unsupported content serialization', $name));
@@ -674,7 +741,7 @@ final readonly class DocumentCompiler
             'path' => ['simple', 'label', 'matrix'],
             'query' => ['form', 'spaceDelimited', 'pipeDelimited', 'deepObject'],
             'header' => ['simple'],
-            'cookie' => ['form'],
+            'cookie' => $dialect === SchemaDialect::OpenApi32 ? ['form', 'cookie'] : ['form'],
             default => [],
         };
         if (!in_array($style, $supported, strict: true)) {
@@ -692,14 +759,14 @@ final readonly class DocumentCompiler
      *
      * @return CompiledRequestBody
      */
-    private function requestBody(mixed $value, string $where): array
+    private function requestBody(mixed $value, string $where, SchemaDialect $dialect): array
     {
         if ($value === null) {
             return [];
         }
         $body = $this->object($value, sprintf('requestBody of %s', $where));
         $this->assertBoolean($body['required'] ?? null, sprintf('requestBody of %s', $where), 'required');
-        $this->assertContent($body['content'] ?? null, sprintf('requestBody of %s', $where));
+        $this->assertContent($body['content'] ?? null, sprintf('requestBody of %s', $where), $dialect);
 
         // The two assertions above are what the shape promises.
         /** @var CompiledRequestBody $body */
@@ -734,7 +801,7 @@ final readonly class DocumentCompiler
     }
 
     /** @return CompiledResponses */
-    private function resolvedResponses(mixed $value, string $where): array
+    private function resolvedResponses(mixed $value, string $where, SchemaDialect $dialect): array
     {
         if (!is_array($value) || $value === []) {
             throw new InvalidContract('Operation responses must be an object');
@@ -747,7 +814,7 @@ final readonly class DocumentCompiler
             }
             $resolved = $response;
             $position = sprintf('response "%s" of %s', (string) $key, $where);
-            $this->assertContent($resolved['content'] ?? null, $position);
+            $this->assertContent($resolved['content'] ?? null, $position, $dialect);
             $this->assertHeaders($resolved['headers'] ?? null, $position);
             $result[$key] = $resolved;
         }
@@ -781,7 +848,7 @@ final readonly class DocumentCompiler
      * the validators read out of it: a shape checked here cannot surprise a
      * validator halfway through a request.
      */
-    private function assertContent(mixed $content, string $where): void
+    private function assertContent(mixed $content, string $where, SchemaDialect $dialect): void
     {
         if ($content === null) {
             return;
@@ -793,6 +860,9 @@ final readonly class DocumentCompiler
             }
             $position = sprintf('media type "%s" of %s', $mediaType, $where);
             $media = $this->object($definition, $position);
+            if ($dialect === SchemaDialect::OpenApi32) {
+                SequentialMedia::refuse($media, $mediaType, $position);
+            }
             $this->assertSchema($media['schema'] ?? null, $position);
             $this->assertEncoding($media['encoding'] ?? null, $position);
         }

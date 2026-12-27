@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- **Added.** OpenAPI 3.2 documents, first part (#6). Read: the `query` method
+  and `additionalOperations`, in paths and webhooks; `in: querystring`;
+  `style: cookie`; the OAuth `deviceAuthorization` flow;
+  `discriminator.defaultMapping`; a `$ref` through the document's own absolute
+  `$self`; the published 3.2 dialects. Refused when the document loads until
+  it is supported: `itemSchema`, `prefixEncoding`, `itemEncoding`, a nested
+  `encoding`, and a `$ref` to another file from a document with `$self`.
+  Verdicts for 3.0 and 3.1 documents do not change.
+- **Changed.** `SchemaDialect` has a third case, `OpenApi32`: a `match` over
+  it without a default no longer covers every value. `CompiledParameter` may
+  have `in: 'querystring'` and then carries `content`, and a compiled OAuth
+  flow may be `deviceAuthorization` with `deviceAuthorizationUrl`. All of it
+  appears for 3.2 documents only.
+- **Changed.** A request method that no OpenAPI field describes is matched and
+  reported as it was sent: `No operation matches link /x`, not `LINK`. The
+  methods with a field of their own are still matched in any case.
+
 ## 0.19.1 — 2026-12-27
 
 - **Fixed.** A schema that is a member of a reference cycle carries every
