@@ -105,6 +105,14 @@ make release-check
   wraps a parse error into a schema that throws when validated. Add a new
   position the validators read a schema at → add it to `OperationSchemas`,
   or the load-time guarantee in README silently stops covering it.
+- **Definitions are shared, verdicts are not.** `SchemaValidator::sharedSchema()`
+  compiles each `$defs` member once per dialect and direction. It must give up
+  — and let the schema be compiled whole, on its own — whenever a name could
+  mean something else: a different body under a registered name, a reference to
+  a definition the schema does not carry, a reference that is not
+  `#/$defs/<name>`. Definitions are registered only after every new one has
+  parsed. `$ref` strings are never rewritten: `discriminate()` and the
+  `expected` of a violation read them.
 - **A deferred reference may not sit where the wire decoders read maps.**
   The resolver defers a shared component to `$defs` only at
   `SHARED_DEFER_DEPTH` (three array levels below the Schema Object root) or

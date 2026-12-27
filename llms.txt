@@ -67,7 +67,7 @@ Rules:
   the first resolution is kept for the whole document; every further use
   below the decoder horizon (deeper than `properties` values / `items` /
   `additionalProperties` of the schema and its direct properties) is the same
-  local `{$ref: '#/$defs/<name>'}` + the defs the first resolution collected,
+  local `{$ref: '#/$defs/<name>'}` + the defs it reaches,
   and uses the decoders read maps off stay inlined;
 - `$ref` siblings follow the declared dialect: 3.0 ignores them everywhere;
   3.1 keeps `summary`/`description` on a Reference Object (overriding the

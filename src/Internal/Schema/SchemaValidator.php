@@ -8,10 +8,10 @@ use Opis\JsonSchema\Errors\ValidationError;
 use Opis\JsonSchema\Helper;
 use Opis\JsonSchema\Resolvers\FormatResolver;
 use Opis\JsonSchema\Schema;
-use Opis\JsonSchema\SchemaLoader;
 use Opis\JsonSchema\Schemas\ExceptionSchema;
 use Opis\JsonSchema\Validator as OpisValidator;
 use Rasuvaeff\OpenApiContract\Internal\Exception\UnsupportedSchema;
+use Rasuvaeff\OpenApiContract\Internal\Schema\Backend\Loader;
 use Rasuvaeff\OpenApiContract\Internal\Schema\Backend\Parser;
 use Rasuvaeff\OpenApiContract\SchemaDialect;
 use Rasuvaeff\OpenApiContract\SchemaDirection;
@@ -32,6 +32,20 @@ final class SchemaValidator
 {
     /** @var array<string, Schema> */
     private array $compiled = [];
+
+    /**
+     * The definitions compiled once for every schema of a scope — a dialect
+     * and a direction — as the document wrote them. See {@see sharedSchema()}.
+     *
+     * @var array<string, array<array-key, array<array-key, mixed>>>
+     */
+    private array $definitions = [];
+
+    /** @var array<string, array<array-key, array<array-key, true>>> the definitions each of them refers to */
+    private array $references = [];
+
+    /** @var array<string, true> the schemas {@see sharedSchema()} gave up on */
+    private array $selfContained = [];
 
     /**
      * Keywords whose subschemas constrain the same direction as the schema
@@ -81,6 +95,8 @@ final class SchemaValidator
 
     private readonly OpisValidator $validator;
 
+    private readonly Loader $loader;
+
     public function __construct(
         private readonly SchemaCompiler $compiler = new SchemaCompiler(),
     ) {
@@ -98,12 +114,12 @@ final class SchemaValidator
             'allowTemplates' => false,
         ]);
         $parser->setFormatResolver(self::formats());
-        $loader = new SchemaLoader(
+        $this->loader = new Loader(
             parser: $parser,
             decodeJsonString: true,
         );
         $this->validator = new OpisValidator(
-            loader: $loader,
+            loader: $this->loader,
             max_errors: self::MAX_ERRORS,
             stop_at_first_error: false,
         );
@@ -552,14 +568,11 @@ final class SchemaValidator
     {
         $this->assertObjectShape($schema);
 
-        try {
-            $encoded = json_encode($schema, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
-        } catch (\JsonException $exception) {
-            // NAN/INF, malformed UTF-8 or a nesting past 512 levels: a document
-            // schema is checked for all three at compile time, a hand-passed
-            // one is not, and the refusal should still be a contract error.
-            throw UnsupportedSchema::fromBackend($exception);
+        $shared = $this->sharedSchema($schema, $dialect, $direction);
+        if ($shared instanceof Schema) {
+            return $shared;
         }
+        $encoded = $this->encoded($schema);
         $key = hash('xxh128', $dialect->name . "\0" . $direction->name . "\0" . $encoded);
         if (isset($this->compiled[$key])) {
             return $this->compiled[$key];
@@ -577,6 +590,129 @@ final class SchemaValidator
     }
 
     /**
+     * The compiled form of a schema whose `$defs` are shared with the other
+     * schemas of the same dialect and direction. A large document repeats a
+     * few hundred definitions in thousands of schemas; compiled inside each
+     * of them they cost minutes and gigabytes.
+     *
+     * Sharing must never change a verdict, so it is refused — null, and the
+     * schema is compiled whole, on its own — whenever a name could mean
+     * something else than it does in this schema: another schema registered
+     * a different body under it, a reference names a definition this schema
+     * does not carry, or a reference is not `#/$defs/<name>`.
+     *
+     * @param array<string, mixed> $schema
+     */
+    private function sharedSchema(array $schema, SchemaDialect $dialect, SchemaDirection $direction): ?Schema
+    {
+        /** @var mixed $definitions */
+        $definitions = $schema['$defs'] ?? null;
+        if (!is_array($definitions) || $definitions === []) {
+            return null;
+        }
+        $scope = "schema:///{$dialect->name}/{$direction->name}#";
+        $known = $this->definitions[$scope] ?? [];
+        /** @var array<array-key, array<array-key, mixed>> $fresh */
+        $fresh = [];
+        /** @var mixed $body */
+        foreach ($definitions as $name => $body) {
+            if (!is_array($body) || ($body !== [] && array_is_list($body))) {
+                return null;
+            }
+            /** @var array<array-key, mixed> $body */
+            if (!array_key_exists($name, $known)) {
+                $fresh[$name] = $body;
+            } elseif ($known[$name] !== $body) {
+                return null;
+            }
+        }
+        $root = $schema;
+        unset($root['$defs']);
+        $key = hash('xxh128', $scope . "\0" . $this->encoded(array_keys($definitions)) . "\0" . $this->encoded($root));
+        if (isset($this->selfContained[$key])) {
+            return null;
+        }
+        if ($fresh === [] && isset($this->compiled[$key])) {
+            return $this->compiled[$key];
+        }
+
+        $nodes = [];
+        foreach ($fresh as $name => $body) {
+            // Encoded for the refusals only.
+            $this->encoded($body);
+            /** @var array<string, mixed> $body */
+            $nodes[$name] = $this->compiler->compile($this->effectiveSchema($body, $direction), $dialect);
+            $this->references[$scope][$name] = $this->definitionReferences($nodes[$name]);
+        }
+        $object = $this->compiler->compile($this->effectiveSchema($root, $direction), $dialect);
+        $references = $this->definitionReferences($object);
+        foreach (array_keys($definitions) as $name) {
+            $references += $this->references[$scope][$name] ?? [];
+        }
+        if (array_diff_key($references, $definitions) !== []) {
+            $this->selfContained[$key] = true;
+
+            return null;
+        }
+
+        try {
+            $parsed = [];
+            foreach ($nodes as $name => $node) {
+                $parsed[$name] = $this->loader->loadInScope($node, $scope);
+                $this->assertParsed($parsed[$name], $node);
+            }
+            $compiled = $this->loader->loadInScope($object, $scope);
+            $this->assertParsed($compiled, $object);
+        } catch (\Throwable $exception) {
+            throw UnsupportedSchema::fromBackend($exception);
+        }
+        // Registered only now: a definition refused above must be refused
+        // again the next time it is offered.
+        foreach ($parsed as $name => $definition) {
+            $this->loader->define($scope, $name, $definition);
+            $this->definitions[$scope][$name] = $fresh[$name];
+        }
+
+        return $this->compiled[$key] = $compiled;
+    }
+
+    /**
+     * The names of the definitions a compiled node refers to, as keys. A
+     * reference to anything else is there as it is spelled, and names none.
+     *
+     * @return array<array-key, true>
+     */
+    private function definitionReferences(\stdClass $node): array
+    {
+        $names = [];
+        /** @var mixed $reference */
+        $reference = $node->{'$ref'} ?? null;
+        if (is_string($reference)) {
+            $names[Loader::definitionName($reference) ?? $reference] = true;
+        }
+        foreach ($this->subschemas($node) as $member) {
+            $names += $this->definitionReferences($member);
+        }
+
+        return $names;
+    }
+
+    /**
+     * @param array<array-key, mixed> $value
+     */
+    private function encoded(array $value): string
+    {
+        try {
+            return json_encode($value, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
+        } catch (\JsonException $exception) {
+            // NAN/INF, malformed UTF-8 or a nesting past 512 levels: a document
+            // schema is checked for all three at compile time, a hand-passed
+            // one is not, and the refusal should still be a contract error.
+            throw UnsupportedSchema::fromBackend($exception);
+        }
+    }
+
+    /**
      * The backend parses a schema node the first time a value reaches it, and
      * a node it cannot parse — a `pattern` that is not a regex, a `minimum`
      * that is not a number — becomes a schema that throws when validated,
@@ -591,39 +727,32 @@ final class SchemaValidator
             $this->validator->schemaValidation(null, $compiled);
         }
         $loader = $this->validator->loader();
+        foreach ($this->subschemas($node) as $member) {
+            $this->assertParsed($loader->loadObjectSchema($member), $member);
+        }
+    }
+
+    /** @return list<\stdClass> the object subschemas directly below a compiled node */
+    private function subschemas(\stdClass $node): array
+    {
+        $candidates = [];
         foreach (self::SUBSCHEMA_KEYWORDS['single'] as $keyword) {
-            /** @var mixed $member */
-            $member = $node->{$keyword} ?? null;
-            if ($member instanceof \stdClass) {
-                $this->assertParsed($loader->loadObjectSchema($member), $member);
-            }
+            $candidates[] = [$node->{$keyword} ?? null];
         }
-        foreach (self::SUBSCHEMA_KEYWORDS['list'] as $keyword) {
-            /** @var mixed $members */
-            $members = $node->{$keyword} ?? null;
-            if (!is_array($members)) {
-                continue;
-            }
+        foreach ([...self::SUBSCHEMA_KEYWORDS['list'], ...self::SUBSCHEMA_KEYWORDS['map']] as $keyword) {
+            $candidates[] = (array) ($node->{$keyword} ?? []);
+        }
+        $members = [];
+        foreach ($candidates as $group) {
             /** @var mixed $member */
-            foreach ($members as $member) {
+            foreach ($group as $member) {
                 if ($member instanceof \stdClass) {
-                    $this->assertParsed($loader->loadObjectSchema($member), $member);
+                    $members[] = $member;
                 }
             }
         }
-        foreach (self::SUBSCHEMA_KEYWORDS['map'] as $keyword) {
-            /** @var mixed $members */
-            $members = $node->{$keyword} ?? null;
-            if (!$members instanceof \stdClass) {
-                continue;
-            }
-            /** @var mixed $member */
-            foreach (get_object_vars($members) as $member) {
-                if ($member instanceof \stdClass) {
-                    $this->assertParsed($loader->loadObjectSchema($member), $member);
-                }
-            }
-        }
+
+        return $members;
     }
 
     /**

@@ -70,6 +70,31 @@ final class MultiFileContractTest
         }
     }
 
+    /** The def of a component in a subdirectory has a `/` in its name, and a reused body still finds it. */
+    public function carriesADefFromAFileInASubdirectory(): void
+    {
+        $root = $this->workspace();
+
+        try {
+            $this->write($root, 'models/tree.json', '{"Owner":{"type":"object","properties":{"node":{"$ref":"#/Node"}}},'
+                . '"Node":{"type":"object","properties":{"n":{"type":"integer"},"owner":{"$ref":"#/Owner"}}}}');
+            $response = static fn(string $name): string => '{"get":{"responses":{"200":{"description":"","content":{"application/json":'
+                . '{"schema":{"$ref":"models/tree.json#/' . $name . '"}}}}}}}';
+            $this->write($root, 'entry.json', '{"openapi":"3.0.3","info":{"title":"t","version":"1"},"paths":{"/owner":'
+                . $response('Owner') . ',"/node":' . $response('Node') . '}}');
+
+            $contract = Contract::fromFile($root . '/entry.json');
+            $schema = $contract->operation('GET /node')->responses[200]['content']['application/json']['schema'];
+
+            Assert::same(array_keys($schema['$defs']), ['models/tree.json:Owner']);
+            Assert::same($schema['properties']['owner']['$ref'], '#/$defs/models~1tree.json:Owner');
+            Assert::true($contract->accepts(json_decode('{"owner":{"node":{"n":1}}}'), $schema));
+            Assert::false($contract->accepts(json_decode('{"owner":{"node":{"n":"x"}}}'), $schema));
+        } finally {
+            $this->remove($root);
+        }
+    }
+
     public function supportsWholeFileRefsAndEscapedPointerTokens(): void
     {
         $root = $this->workspace();
