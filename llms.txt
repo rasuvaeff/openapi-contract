@@ -87,7 +87,9 @@ Rules:
   `style: cookie` → no percent-decoding of names or values, `explode: false`
   refused for arrays/objects; OAuth `deviceAuthorization` flow;
   `discriminator.defaultMapping` → diagnostics only; an absolute `$self`
-  repeated in a `$ref` is a same-document reference; `$schema` may name
+  repeated in a `$ref` is a same-document reference; `components.mediaTypes`
+  resolve; `Set-Cookie` with an array/object schema is not supported (a correct
+  response gets `response.header.serialization`); `$schema` may name
   2020-12 or the 3.2 dialects `2025-09-17`/`2026-02-26`. Refused at load:
   `itemSchema` anywhere, `prefixEncoding`/`itemEncoding` under multipart,
   nested `encoding` (`UnsupportedSerialization`); a `$ref` to another file

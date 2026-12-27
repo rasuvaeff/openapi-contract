@@ -425,6 +425,8 @@ final class OpenApi32Test
         yield 'cookie does not decode a name' => ['cookie', ['type' => 'string', 'const' => 'a'], '%63=b; c=a', true];
         yield 'an exploded list' => ['cookie', $list, 'c=a%20b; c=c', true];
         yield 'a closed object' => ['cookie', $object(false), 'R=a%20b; x=1', true];
+        yield 'an escaped name is another name' => ['cookie', $object(false), 'R=a%20b; %52=z', true];
+        yield 'form reads the escaped name as the same' => ['form', $object(false), 'R=a%2520b; %52=z', false];
         yield 'an open object' => ['cookie', $object(true), 'R=a%20b; x=1', true];
         yield 'an object that does not match' => ['cookie', $object(false), 'R=a b', false];
     }
@@ -461,6 +463,17 @@ final class OpenApi32Test
         Assert::string($message)->contains('use a type union containing null in OAS 3.2');
     }
 
+    public function readsAMediaTypeReachedThroughAReference(): void
+    {
+        $contract = Contract::fromArray(self::document(
+            ['post' => ['requestBody' => ['content' => ['application/json' => ['$ref' => '#/components/mediaTypes/Filter']]], 'responses' => self::OK]],
+            ['components' => ['mediaTypes' => ['Filter' => ['schema' => self::FILTER]]]],
+        ));
+
+        Assert::true($contract->validateRequest($this->request('POST', body: '{"a":1}'))->isValid());
+        Assert::false($contract->validateRequest($this->request('POST', body: '{"a":"x"}'))->isValid());
+    }
+
     public function compilesSecuritySchemesOfTheNewVersion(): void
     {
         $contract = Contract::fromArray(self::document(['get' => ['responses' => self::OK]], ['components' => ['securitySchemes' => [
@@ -476,7 +489,7 @@ final class OpenApi32Test
 
     /** @param list<string> $expected */
     #[DataProvider('discriminatorProvider')]
-    public function followsTheDefaultBranchOfADiscriminator(array $discriminator, string $body, array $expected): void
+    public function followsTheDefaultBranchOfADiscriminator(array $discriminator, string $body, array $expected, string $version = '3.2.0'): void
     {
         $contract = Contract::fromArray(self::document(['post' => ['requestBody' => $this->json([
             'oneOf' => [['$ref' => '#/components/schemas/Cat'], ['$ref' => '#/components/schemas/Other']],
@@ -484,7 +497,7 @@ final class OpenApi32Test
         ]), 'responses' => self::OK]], ['components' => ['schemas' => [
             'Cat' => ['type' => 'object', 'required' => ['kind', 'lives'], 'properties' => ['kind' => ['const' => 'cat'], 'lives' => ['type' => 'integer']]],
             'Other' => ['type' => 'object', 'required' => ['name'], 'properties' => ['kind' => ['not' => ['const' => 'cat']], 'name' => ['type' => 'string']]],
-        ]]]));
+        ]]], version: $version));
         $violations = $contract->validateRequest($this->request('POST', body: $body))->violations;
 
         Assert::same(array_map(static fn(Violation $violation): string => $violation->instancePath . ' ' . $violation->keyword, $violations), $expected);
@@ -502,6 +515,8 @@ final class OpenApi32Test
         yield 'a default that names no branch, value unknown' => [['defaultMapping' => 'Nobody'], '{"kind":"dog","name":1}', ['$.kind discriminator']];
         yield 'a default that names no branch, value absent' => [['defaultMapping' => 'Nobody'], '{"name":1}', ['$.kind required', '$.lives required', '$.name type']];
         yield 'no default, value unknown' => [[], '{"kind":"dog","name":1}', ['$.kind discriminator']];
+        yield 'an unknown value under 3.1' => [$default, '{"kind":"dog","name":1}', ['$.kind discriminator'], '3.1.0'];
+        yield 'an absent value under 3.1' => [$default, '{"name":1}', ['$.kind required', '$.lives required', '$.name type'], '3.1.0'];
         yield 'a valid value of the default' => [$default, '{"kind":"dog","name":"x"}', []];
     }
 

@@ -391,6 +391,7 @@ $contract->operation('LINK /orders')->method;                                   
 | `style: cookie` | имя и значение берутся как пришли, без percent-decoding; `style: form` по-прежнему декодирует. `explode: false` с массивом или объектом отвергается |
 | `deviceAuthorization` | OAuth-поток с `deviceAuthorizationUrl` и `tokenUrl` |
 | `discriminator.defaultMapping` | называет ветвь, о сбоях которой сообщать, когда значения нет или оно не называет ни одной; как и весь `discriminator`, на вердикт не влияет |
+| `components.mediaTypes` | `$ref` на Media Type Object внутри `content` разрешается |
 | `$self` | абсолютный `$self` узнаётся в `$ref`, который его повторяет, — это ссылка внутри документа |
 | `$schema`, `jsonSchemaDialect` | JSON Schema 2020-12 и два опубликованных диалекта 3.2: `…/oas/3.2/dialect/2025-09-17` и `…/2026-02-26` |
 
@@ -411,6 +412,10 @@ $contract->operation('LINK /orders')->method;                                   
 - `$ref` на другой файл из документа, объявляющего `$self`, и ссылка на
   другой документ по его `$self`;
 - требование безопасности, называющее схему по URI.
+
+Заголовок ответа `Set-Cookie` со схемой-массивом или схемой-объектом, который
+3.2 читает по значению на строку заголовка, тоже не поддержан: верный ответ
+получает `response.header.serialization`. Строковая схема работает.
 
 Path template, повторяющий имя параметра (`/a/{id}/b/{id}`), тоже отвергается:
 3.2 запрещает это прямым текстом. Аннотации, добавленные в 3.2 (`summary` у

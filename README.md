@@ -391,6 +391,7 @@ $contract->operation('LINK /orders')->method;                                   
 | `style: cookie` | the name and the value are taken as they travel, without percent-decoding; `style: form` still decodes. `explode: false` with an array or an object is refused |
 | `deviceAuthorization` | an OAuth flow with `deviceAuthorizationUrl` and `tokenUrl` |
 | `discriminator.defaultMapping` | names the branch to report on when the value is absent or names none; as with the rest of `discriminator`, never the verdict |
+| `components.mediaTypes` | a `$ref` to a Media Type Object under `content` is resolved |
 | `$self` | an absolute `$self` is recognised in a `$ref` that repeats it, which makes it a same-document reference |
 | `$schema`, `jsonSchemaDialect` | JSON Schema 2020-12 and the two published 3.2 dialects, `…/oas/3.2/dialect/2025-09-17` and `…/2026-02-26` |
 
@@ -412,6 +413,10 @@ Not supported yet, and refused when the document loads:
 - a `$ref` to another file from a document that declares `$self`, and a
   reference to another document by its `$self`;
 - a security requirement that names a scheme by URI.
+
+A `Set-Cookie` response header with an array or an object schema, which 3.2
+reads one header line per value, is not supported either: a correct response
+gets `response.header.serialization`. A string schema works.
 
 A path template that repeats a parameter name (`/a/{id}/b/{id}`) is refused
 too: 3.2 forbids it in so many words. The annotations 3.2 added (`summary` of
