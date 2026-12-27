@@ -45,6 +45,9 @@ final readonly class DocumentCompiler
      */
     private const array BODYLESS_METHODS_IN_30 = ['delete', 'get', 'head'];
 
+    /** The nesting `json_encode` admits by default. */
+    private const int MAXIMUM_SCHEMA_DEPTH = 512;
+
     /** Keywords whose value is one subschema. @var list<string> */
     private const array SINGLE_SUBSCHEMA_KEYWORDS = [
         'additionalProperties', 'items', 'not', 'propertyNames', 'if', 'then', 'else',
@@ -56,6 +59,10 @@ final readonly class DocumentCompiler
 
     /** Keywords whose value is a map of subschemas. @var list<string> */
     private const array SUBSCHEMA_MAP_KEYWORDS = ['$defs', 'properties', 'patternProperties', 'dependentSchemas'];
+
+    public function __construct(
+        private CheckedDefinitions $checkedDefinitions = new CheckedDefinitions(),
+    ) {}
 
     /**
      * @param array<string, mixed> $document
@@ -837,6 +844,10 @@ final readonly class DocumentCompiler
             return;
         }
         $object = $this->object($schema, sprintf('schema of %s', $where));
+        if (is_array($object['$defs'] ?? null)) {
+            $this->assertDefinitions($object['$defs'], $where);
+            unset($object['$defs']);
+        }
         // Encoding first bounds the depth of what follows: `json_encode`
         // refuses a structure deeper than 512 levels, so the recursive walk
         // below cannot be handed one that would exhaust the stack.
@@ -902,6 +913,25 @@ final readonly class DocumentCompiler
     }
 
     /**
+     * The definitions of a schema, each checked the first time the document
+     * shows it: a large document repeats a few hundred of them in thousands
+     * of schemas.
+     */
+    private function assertDefinitions(mixed $definitions, string $where): void
+    {
+        /** @var mixed $definition */
+        foreach ($this->object($definitions, sprintf('$defs of %s', $where)) as $name => $definition) {
+            if ($this->checkedDefinitions->has($name, $definition)) {
+                continue;
+            }
+            // Two levels fewer than a schema may have: the map and its key.
+            $this->assertEncodable($definition, sprintf('OpenAPI schema of %s', $where), depth: self::MAXIMUM_SCHEMA_DEPTH - 2);
+            $this->assertSubschema($definition, sprintf('$defs "%s" of %s', (string) $name, $where));
+            $this->checkedDefinitions->add($name, $definition);
+        }
+    }
+
+    /**
      * A schema the validation backend can be handed at all. Everything on the
      * way to it — the compilation cache key, the directional rewrite, the
      * backend's own parse — goes through `json_encode`, which cannot express
@@ -909,12 +939,12 @@ final readonly class DocumentCompiler
      * that on the first request that happens to use the schema turned a
      * document defect into a raw `JsonException` out of a validate call.
      *
-     * @param array<array-key, mixed> $schema
+     * @param int<1, 512> $depth
      */
-    private function assertEncodable(array $schema, string $where): void
+    private function assertEncodable(mixed $schema, string $where, int $depth = self::MAXIMUM_SCHEMA_DEPTH): void
     {
         try {
-            json_encode($schema, JSON_THROW_ON_ERROR);
+            json_encode($schema, JSON_THROW_ON_ERROR, $depth);
         } catch (\JsonException $exception) {
             throw new InvalidContract(sprintf('%s cannot be encoded for validation: %s', $where, $exception->getMessage()), $exception->getCode(), previous: $exception);
         }
