@@ -1,7 +1,7 @@
 {
     "version": 1,
     "recordedBy": "rasuvaeff/property-testing-openapi",
-    "contractVersionAtRecording": "v0.18.0",
+    "contractVersionAtRecording": "v0.20.0",
     "seeds": {
         "valid": 10,
         "invalid": 3
@@ -2324,6 +2324,274 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 4
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "modern": {
+            "openapi": "3.2.0",
+            "info": {
+                "title": "zoo 3.2",
+                "version": "1"
+            },
+            "paths": {
+                "/reports": {
+                    "get": {
+                        "operationId": "reports.get",
+                        "parameters": [
+                            {
+                                "name": "criteria",
+                                "in": "querystring",
+                                "required": true,
+                                "content": {
+                                    "application/x-www-form-urlencoded": {
+                                        "schema": {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "daily",
+                                                        "week+end"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 100
+                                                },
+                                                "title": {
+                                                    "type": "string",
+                                                    "maxLength": 6
+                                                },
+                                                "tags": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "maxLength": 4
+                                                    },
+                                                    "maxItems": 3
+                                                },
+                                                "ids": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "integer"
+                                                    },
+                                                    "maxItems": 3
+                                                }
+                                            }
+                                        },
+                                        "encoding": {
+                                            "ids": {
+                                                "style": "form",
+                                                "explode": false
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
+                "/filters": {
+                    "query": {
+                        "operationId": "filters.query",
+                        "parameters": [
+                            {
+                                "name": "filter",
+                                "in": "querystring",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "object",
+                                            "required": [
+                                                "state"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "state": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "open",
+                                                        "closed"
+                                                    ]
+                                                },
+                                                "depth": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9
+                                                },
+                                                "note": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 5
+                                                },
+                                                "range": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "from": {
+                                                            "type": "number"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "requestBody": {
+                            "required": true,
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "required": [
+                                            "q"
+                                        ],
+                                        "properties": {
+                                            "q": {
+                                                "type": "string",
+                                                "maxLength": 5
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
+                "/lookups": {
+                    "get": {
+                        "operationId": "lookups.get",
+                        "parameters": [
+                            {
+                                "name": "expression",
+                                "in": "querystring",
+                                "required": true,
+                                "content": {
+                                    "text/plain": {
+                                        "schema": {
+                                            "type": "string",
+                                            "minLength": 2,
+                                            "maxLength": 8
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
+                "/sessions": {
+                    "get": {
+                        "operationId": "sessions.get",
+                        "parameters": [
+                            {
+                                "name": "sid",
+                                "in": "cookie",
+                                "required": true,
+                                "style": "cookie",
+                                "schema": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 12
+                                }
+                            },
+                            {
+                                "name": "scope",
+                                "in": "cookie",
+                                "style": "cookie",
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "maxLength": 4
+                                    },
+                                    "maxItems": 3
+                                }
+                            },
+                            {
+                                "name": "theme",
+                                "in": "cookie",
+                                "style": "cookie",
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "50%25",
+                                        "dark"
+                                    ]
+                                }
+                            },
+                            {
+                                "name": "seen",
+                                "in": "cookie",
+                                "style": "form",
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9
+                                    },
+                                    "maxItems": 3
+                                }
+                            }
+                        ],
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
+                "/documents/{id}": {
+                    "additionalOperations": {
+                        "COPY": {
+                            "operationId": "documents.copy",
+                            "parameters": [
+                                {
+                                    "name": "id",
+                                    "in": "path",
+                                    "required": true,
+                                    "schema": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                }
+                            ],
+                            "requestBody": {
+                                "required": true,
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "type": "object",
+                                            "required": [
+                                                "name"
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "maxLength": 5
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "responses": {
+                                "204": []
                             }
                         }
                     }
@@ -6905,6 +7173,684 @@
             }
         },
         {
+            "name": "documents.copy/body-length/1",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/1000",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"aaaaaa\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "name"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/body-length/2",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/488",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"aaaaaa\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "name"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/body-length/3",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/49",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"aaaaaa\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "name"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/body-type/1",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/1000",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":4096}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "name"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/body-type/2",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/488",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":4096}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "name"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/body-type/3",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/49",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":4096}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "name"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/boundary/1",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/0",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"ZX\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "path",
+                    "name": "id"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/boundary/2",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/0",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "path",
+                    "name": "id"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/boundary/3",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/0",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\\/at\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "path",
+                    "name": "id"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/json-syntax/1",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/1000",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/json-syntax/2",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/488",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/json-syntax/3",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/49",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/media-type/1",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/1000",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"ZX\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/media-type/2",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/488",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/media-type/3",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/49",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\\/at\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/type/1",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/not-an-integer",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"ZX\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "path",
+                    "name": "id"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/type/2",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/not-an-integer",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "path",
+                    "name": "id"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/type/3",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/not-an-integer",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\\/at\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "path",
+                    "name": "id"
+                }
+            }
+        },
+        {
+            "name": "documents.copy/valid/1",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/1000",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"ZX\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "documents.copy/valid/10",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/406",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"C\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "documents.copy/valid/2",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/488",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "documents.copy/valid/3",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/49",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\\/at\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "documents.copy/valid/4",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/1",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\\ud9c1\\ude4b\\udb72\\udef4q\\ud940\\udd1e\\u0301\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "documents.copy/valid/5",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/815",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\\u0121_\\ud8e1\\udc3f\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "documents.copy/valid/6",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/1000",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"O\\u987a\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "documents.copy/valid/7",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/1",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"6\\u6207\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "documents.copy/valid/8",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/149",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"\\u7c0a\\u01eb{\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "documents.copy/valid/9",
+            "document": "modern",
+            "operationId": "documents.copy",
+            "request": {
+                "method": "COPY",
+                "target": "/documents/1",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"name\":\"x\\ufce6S\\udae7\\udeeaT\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
             "name": "dual.create/additional-properties/1",
             "document": "zoo",
             "operationId": "dual.create",
@@ -8610,6 +9556,840 @@
             }
         },
         {
+            "name": "filters.query/body-length/1",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"aaaaaa\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "q"
+                }
+            }
+        },
+        {
+            "name": "filters.query/body-length/2",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"aaaaaa\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "q"
+                }
+            }
+        },
+        {
+            "name": "filters.query/body-length/3",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"aaaaaa\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "q"
+                }
+            }
+        },
+        {
+            "name": "filters.query/body-type/1",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":4096}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "q"
+                }
+            }
+        },
+        {
+            "name": "filters.query/body-type/2",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":4096}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "q"
+                }
+            }
+        },
+        {
+            "name": "filters.query/body-type/3",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":4096}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "q"
+                }
+            }
+        },
+        {
+            "name": "filters.query/boundary/1",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22depth%22%3A-1%2C%22note%22%3A%22%22%2C%22range%22%3A%7B%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"(ZX\\ud855\\udf4f\\udb55\\ude7a\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "querystring",
+                    "name": "depth"
+                }
+            }
+        },
+        {
+            "name": "filters.query/boundary/2",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22note%22%3Anull%2C%22range%22%3A%7B%22from%22%3A-693.7449138901488%7D%2C%22depth%22%3A-1%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"$\\uda21\\udf71u\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "querystring",
+                    "name": "depth"
+                }
+            }
+        },
+        {
+            "name": "filters.query/boundary/3",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22depth%22%3A-1%2C%22note%22%3Anull%2C%22range%22%3A%7B%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"\\uaf93\\/\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "querystring",
+                    "name": "depth"
+                }
+            }
+        },
+        {
+            "name": "filters.query/enum/1",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22__openapi_misuse__%22%2C%22depth%22%3A0%2C%22note%22%3A%22%22%2C%22range%22%3A%7B%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"(ZX\\ud855\\udf4f\\udb55\\ude7a\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "querystring",
+                    "name": "state"
+                }
+            }
+        },
+        {
+            "name": "filters.query/enum/2",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22__openapi_misuse__%22%2C%22note%22%3Anull%2C%22range%22%3A%7B%22from%22%3A-693.7449138901488%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"$\\uda21\\udf71u\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "querystring",
+                    "name": "state"
+                }
+            }
+        },
+        {
+            "name": "filters.query/enum/3",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22__openapi_misuse__%22%2C%22depth%22%3A4%2C%22note%22%3Anull%2C%22range%22%3A%7B%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"\\uaf93\\/\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "querystring",
+                    "name": "state"
+                }
+            }
+        },
+        {
+            "name": "filters.query/json-syntax/1",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "filters.query/json-syntax/2",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "filters.query/json-syntax/3",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "filters.query/length/1",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22depth%22%3A0%2C%22note%22%3A%22aaaaaa%22%2C%22range%22%3A%7B%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"(ZX\\ud855\\udf4f\\udb55\\ude7a\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "querystring",
+                    "name": "note"
+                }
+            }
+        },
+        {
+            "name": "filters.query/length/2",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22note%22%3A%22aaaaaa%22%2C%22range%22%3A%7B%22from%22%3A-693.7449138901488%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"$\\uda21\\udf71u\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "querystring",
+                    "name": "note"
+                }
+            }
+        },
+        {
+            "name": "filters.query/length/3",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22depth%22%3A4%2C%22note%22%3A%22aaaaaa%22%2C%22range%22%3A%7B%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"\\uaf93\\/\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "querystring",
+                    "name": "note"
+                }
+            }
+        },
+        {
+            "name": "filters.query/media-type/1",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"(ZX\\ud855\\udf4f\\udb55\\ude7a\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "filters.query/media-type/2",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"$\\uda21\\udf71u\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "filters.query/media-type/3",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"\\uaf93\\/\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "filters.query/type/1",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22depth%22%3A%22not-a-integer%22%2C%22note%22%3A%22%22%2C%22range%22%3A%7B%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"(ZX\\ud855\\udf4f\\udb55\\ude7a\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "querystring",
+                    "name": "depth"
+                }
+            }
+        },
+        {
+            "name": "filters.query/type/2",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22note%22%3Anull%2C%22range%22%3A%7B%22from%22%3A-693.7449138901488%7D%2C%22depth%22%3A%22not-a-integer%22%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"$\\uda21\\udf71u\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "querystring",
+                    "name": "depth"
+                }
+            }
+        },
+        {
+            "name": "filters.query/type/3",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22depth%22%3A%22not-a-integer%22%2C%22note%22%3Anull%2C%22range%22%3A%7B%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"\\uaf93\\/\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "querystring",
+                    "name": "depth"
+                }
+            }
+        },
+        {
+            "name": "filters.query/valid/1",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"(ZX\\ud855\\udf4f\\udb55\\ude7a\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "filters.query/valid/10",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22range%22%3A%7B%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"cC\\u21bc\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "filters.query/valid/2",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"$\\uda21\\udf71u\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "filters.query/valid/3",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"\\uaf93\\/\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "filters.query/valid/4",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22depth%22%3A9%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "filters.query/valid/5",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22note%22%3A%22l%22%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "filters.query/valid/6",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22open%22%2C%22range%22%3A%7B%7D%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"\\n\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "filters.query/valid/7",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"N6\\u6207\\ud97c\\udd5d\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "filters.query/valid/8",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"[\\u7c0a\\u01eb{\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "filters.query/valid/9",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"a\\n\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
             "name": "headers.get/length/1",
             "document": "zoo",
             "operationId": "headers.get",
@@ -10099,6 +11879,203 @@
                         "\u017elu\u0165"
                     ]
                 },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "lookups.get/length/1",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?a",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "querystring",
+                    "name": "expression"
+                }
+            }
+        },
+        {
+            "name": "lookups.get/length/2",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?a",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "querystring",
+                    "name": "expression"
+                }
+            }
+        },
+        {
+            "name": "lookups.get/length/3",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?a",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "querystring",
+                    "name": "expression"
+                }
+            }
+        },
+        {
+            "name": "lookups.get/valid/1",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?%28ZX%F0%A5%9D%8F%F3%A5%99%BA",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "lookups.get/valid/10",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?cC",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "lookups.get/valid/2",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?%24%F2%98%9D%B1u%5D%2B",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "lookups.get/valid/3",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?%EA%BE%93%2Fat%7B",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "lookups.get/valid/4",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?a%0A",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "lookups.get/valid/5",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?%E8%A6%AD%C4%A1_%F1%88%90%BF%F1%B8%B6%B8E%E5%98%A5",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "lookups.get/valid/6",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?e%CC%81",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "lookups.get/valid/7",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?N6%E6%88%87%F1%AF%85%9D%F1%80%B8%91%F1%AD%8A%A8%20%C6%BD",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "lookups.get/valid/8",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?%5B%E7%B0%8A%C7%AB%7B%F1%B4%82%A5P%EA%B4%83",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "lookups.get/valid/9",
+            "document": "modern",
+            "operationId": "lookups.get",
+            "request": {
+                "method": "GET",
+                "target": "/lookups?a%0A",
+                "headers": [],
                 "body": null
             },
             "expect": {
@@ -17274,6 +19251,374 @@
             }
         },
         {
+            "name": "reports.get/boundary/1",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&tags=&tags=jk%F0%AE%BD%972&tags=%E4%B6%98%C8%89%F1%88%BF%A4%7D&ids=-816,-725,-1&limit=0",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "reports.get/boundary/2",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=week%2Bend&limit=0&tags=%C9%84&tags=a",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "reports.get/boundary/3",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&limit=0",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "reports.get/enum/1",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=__openapi_invalid_enum__&tags=&tags=jk%F0%AE%BD%972&tags=%E4%B6%98%C8%89%F1%88%BF%A4%7D&ids=-816,-725,-1",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "querystring",
+                    "name": "kind"
+                }
+            }
+        },
+        {
+            "name": "reports.get/enum/2",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=__openapi_invalid_enum__&limit=1&tags=%C9%84&tags=a",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "querystring",
+                    "name": "kind"
+                }
+            }
+        },
+        {
+            "name": "reports.get/enum/3",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=__openapi_invalid_enum__",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "querystring",
+                    "name": "kind"
+                }
+            }
+        },
+        {
+            "name": "reports.get/length/1",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&tags=&tags=jk%F0%AE%BD%972&tags=%E4%B6%98%C8%89%F1%88%BF%A4%7D&ids=-816,-725,-1&title=aaaaaaa",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "querystring",
+                    "name": "title"
+                }
+            }
+        },
+        {
+            "name": "reports.get/length/2",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=week%2Bend&limit=1&tags=%C9%84&tags=a&title=aaaaaaa",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "querystring",
+                    "name": "title"
+                }
+            }
+        },
+        {
+            "name": "reports.get/length/3",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&title=aaaaaaa",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "querystring",
+                    "name": "title"
+                }
+            }
+        },
+        {
+            "name": "reports.get/type/1",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&tags=&tags=jk%F0%AE%BD%972&tags=%E4%B6%98%C8%89%F1%88%BF%A4%7D&ids=-816,-725,-1&limit=not-an-integer",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "reports.get/type/2",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=week%2Bend&limit=not-an-integer&tags=%C9%84&tags=a",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "reports.get/type/3",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&limit=not-an-integer",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "reports.get/valid/1",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=week%2Bend&title=%F0%A5%9D%8F%F3%A5%99%BA%C6%A1Hl",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "reports.get/valid/10",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=week%2Bend&title=&tags=9%C7%88f",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "reports.get/valid/2",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?limit=59&title=%5D%2B%F0%AB%93%92%CC%81%F1%A8%91%AE",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "reports.get/valid/3",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?limit=61&tags=%CC%88&tags=%CC%88%24%C3%A50&tags=%EF%87%AAa%7B",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "reports.get/valid/4",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?limit=90&tags=0",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "reports.get/valid/5",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&limit=1",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "reports.get/valid/6",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?limit=35&title=2%E6%9F%B1%7F%EE%AE%AA&tags=%C8%85%C8%BC%3D%F3%B6%99%B7",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "reports.get/valid/7",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&limit=84&title=%F1%AF%85%9D",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "reports.get/valid/8",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&limit=18&ids=687",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "reports.get/valid/9",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
             "name": "reserved.get/length/1",
             "document": "zoo",
             "operationId": "reserved.get",
@@ -17832,6 +20177,324 @@
                 "method": "GET",
                 "target": "/search/all?limit=5&cursor=%EF%B3%A6S%F3%89%BB%AA",
                 "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sessions.get/enum/1",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=&c; theme=__openapi_invalid_enum__; seen=1"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "cookie",
+                    "name": "theme"
+                }
+            }
+        },
+        {
+            "name": "sessions.get/enum/2",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=f; theme=__openapi_invalid_enum__; seen=1; seen=7"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "cookie",
+                    "name": "theme"
+                }
+            }
+        },
+        {
+            "name": "sessions.get/enum/3",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=-p&oo!l|8qj; scope=2; theme=__openapi_invalid_enum__"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "cookie",
+                    "name": "theme"
+                }
+            }
+        },
+        {
+            "name": "sessions.get/length/1",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=aaaaaaaaaaaaa; theme=dark; seen=1"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "cookie",
+                    "name": "sid"
+                }
+            }
+        },
+        {
+            "name": "sessions.get/length/2",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=aaaaaaaaaaaaa; seen=1; seen=7"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "cookie",
+                    "name": "sid"
+                }
+            }
+        },
+        {
+            "name": "sessions.get/length/3",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=aaaaaaaaaaaaa; scope=2; theme=50%25"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "cookie",
+                    "name": "sid"
+                }
+            }
+        },
+        {
+            "name": "sessions.get/valid/1",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=&c; theme=dark; seen=1"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sessions.get/valid/10",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=SkvV?b; theme=dark"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sessions.get/valid/2",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=f; seen=1; seen=7"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sessions.get/valid/3",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=-p&oo!l|8qj; scope=2; theme=50%25"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sessions.get/valid/4",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=uf2xw^FX#aZ; scope=; theme=dark"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sessions.get/valid/5",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=]^lDD!x_R*}&"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sessions.get/valid/6",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=OYZ; theme=dark"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sessions.get/valid/7",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=J#}I; scope='`}*; scope=pmH; scope=-; theme=50%25"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sessions.get/valid/8",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=96`l"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sessions.get/valid/9",
+            "document": "modern",
+            "operationId": "sessions.get",
+            "request": {
+                "method": "GET",
+                "target": "/sessions",
+                "headers": {
+                    "Cookie": [
+                        "sid=Z]S}wz}K#<'"
+                    ]
+                },
                 "body": null
             },
             "expect": {
