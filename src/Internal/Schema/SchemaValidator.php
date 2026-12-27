@@ -612,12 +612,14 @@ final class SchemaValidator
         }
         $scope = "schema:///{$dialect->name}/{$direction->name}#";
         $known = $this->definitions[$scope] ?? [];
+        /** @var array<array-key, array<array-key, mixed>> $fresh */
         $fresh = [];
         /** @var mixed $body */
         foreach ($definitions as $name => $body) {
             if (!is_array($body) || ($body !== [] && array_is_list($body))) {
                 return null;
             }
+            /** @var array<array-key, mixed> $body */
             if (!array_key_exists($name, $known)) {
                 $fresh[$name] = $body;
             } elseif ($known[$name] !== $body) {
