@@ -39,6 +39,7 @@ final class ViolationCodeRegistryTest
         'request.parameter.schema',
         'request.parameter.serialization',
         'request.server.mismatch',
+        'response.body.decode',
         'response.body.json',
         'response.body.media_type',
         'response.body.missing',

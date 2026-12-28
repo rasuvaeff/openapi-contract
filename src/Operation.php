@@ -39,6 +39,9 @@ use Rasuvaeff\OpenApiContract\Internal\Response\SelectedResponse;
  * repeats the schema declared there, and `style`, `explode` and `allowReserved` hold
  * their defaults and mean nothing.
  *
+ * `itemSchema`, `prefixEncoding` and `itemEncoding` (OAS 3.2) describe content
+ * read item by item and appear only where the document declares them.
+ *
  * @psalm-type CompiledParameter = array{
  *     name: non-empty-string,
  *     in: 'path'|'query'|'header'|'cookie'|'querystring',
@@ -59,9 +62,13 @@ use Rasuvaeff\OpenApiContract\Internal\Response\SelectedResponse;
  *     schema?: CompiledSchema,
  *     ...
  * }
+ * @psalm-type CompiledEncoding = array{headers?: array<string, CompiledHeader>, ...}
  * @psalm-type CompiledMediaType = array{
  *     schema?: CompiledSchema,
- *     encoding?: array<string, array{headers?: array<string, CompiledHeader>, ...}>,
+ *     itemSchema?: CompiledSchema,
+ *     encoding?: array<string, CompiledEncoding>,
+ *     prefixEncoding?: list<CompiledEncoding>,
+ *     itemEncoding?: CompiledEncoding,
  *     ...
  * }
  * @psalm-type CompiledRequestBody = array{

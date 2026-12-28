@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.21.0 — 2026-12-28
+
+- **Added.** OpenAPI 3.2 documents, second part (#6): content read item by
+  item. `itemSchema` and a list `schema` are evaluated for
+  `application/jsonl`, `application/x-ndjson`, `application/ndjson`,
+  `application/json-seq`, `+json-seq` types, `text/event-stream` and, by
+  position, multipart types other than `multipart/form-data`, in requests and
+  responses; `prefixEncoding` and `itemEncoding` apply there. A sequential body
+  with such a `schema` used to be `*.body.unsupported`. Still refused when the
+  document loads: `itemSchema` under other types and ranges, an encoding
+  nested in another one, positional encodings of a multipart body read by name
+  and, new, `encoding` of one read by position.
+- **Added.** The violation code `response.body.decode`: a sequential or
+  multipart response that cannot be read item by item.
+- **Added.** `Set-Cookie` with an array or an object schema in a 3.2 document
+  is read one header line per value.
+- **Changed.** In a 3.2 document an empty response to a sequential media type
+  is a list without items instead of `response.body.missing`, and a multipart
+  part header declared with `schema: false` is refused when it is present.
+  Verdicts for 3.0 and 3.1 documents do not change.
+
 ## 0.20.0 — 2026-12-27
 
 - **Added.** OpenAPI 3.2 documents, first part (#6). Read: the `query` method

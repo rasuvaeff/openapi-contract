@@ -647,6 +647,9 @@ final readonly class DocumentCompiler
         /** @var array<array-key, mixed> $encoding `assertContent()` has checked the shape */
         $encoding = $media['encoding'] ?? [];
         QueryStringParameter::assertSupported($name, $mediaType, $schema, $encoding);
+        if (array_key_exists('itemSchema', $media)) {
+            throw new UnsupportedSerialization(sprintf('OpenAPI itemSchema of media type "%s" of %s is not supported', $mediaType, $position));
+        }
         /** @var CompiledParameter $parameter */
         $parameter = [
             'name' => $name,
@@ -861,7 +864,12 @@ final readonly class DocumentCompiler
             $position = sprintf('media type "%s" of %s', $mediaType, $where);
             $media = $this->object($definition, $position);
             if ($dialect === SchemaDialect::OpenApi32) {
-                SequentialMedia::refuse($media, $mediaType, $position);
+                SequentialMedia::assertSupported($media, $mediaType, $position);
+                $this->assertSchema($media['itemSchema'] ?? null, 'itemSchema of ' . $position);
+                /** @var mixed $declaration */
+                foreach (SequentialMedia::isPositional($mediaType) ? SequentialMedia::positionalEncodings($media, $position) : [] as $field => $declaration) {
+                    $this->assertEncodingObject($declaration, sprintf('%s of %s', $field, $position));
+                }
             }
             $this->assertSchema($media['schema'] ?? null, $position);
             $this->assertEncoding($media['encoding'] ?? null, $position);
@@ -879,9 +887,13 @@ final readonly class DocumentCompiler
             if (!is_string($property)) {
                 throw new InvalidContract(sprintf('OpenAPI encoding keys of %s must be property name strings', $where));
             }
-            $position = sprintf('encoding "%s" of %s', $property, $where);
-            $this->assertHeaders($this->object($declaration, $position)['headers'] ?? null, $position);
+            $this->assertEncodingObject($declaration, sprintf('encoding "%s" of %s', $property, $where));
         }
+    }
+
+    private function assertEncodingObject(mixed $declaration, string $where): void
+    {
+        $this->assertHeaders($this->object($declaration, $where)['headers'] ?? null, $where);
     }
 
     private function assertHeaders(mixed $headers, string $where): void

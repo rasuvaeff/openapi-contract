@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rasuvaeff\OpenApiContract\Internal\Compilation;
 
 use Rasuvaeff\OpenApiContract\Operation;
+use Rasuvaeff\OpenApiContract\SchemaDialect;
 use Rasuvaeff\OpenApiContract\SchemaDirection;
 
 /**
@@ -31,7 +32,7 @@ final readonly class OperationSchemas
         }
         /** @var mixed $content */
         $content = $operation->requestBody['content'] ?? null;
-        foreach ($this->mediaSchemas($content) as $schema) {
+        foreach ($this->mediaSchemas($content, $operation->dialect) as $schema) {
             $schemas[] = [$schema, SchemaDirection::Request];
         }
         /** @var mixed $response */
@@ -39,7 +40,7 @@ final readonly class OperationSchemas
             if (!is_array($response)) {
                 continue;
             }
-            foreach ($this->mediaSchemas($response['content'] ?? null) as $schema) {
+            foreach ($this->mediaSchemas($response['content'] ?? null, $operation->dialect) as $schema) {
                 $schemas[] = [$schema, SchemaDirection::Response];
             }
             foreach ($this->headerSchemas($response['headers'] ?? null) as $schema) {
@@ -57,14 +58,14 @@ final readonly class OperationSchemas
      *
      * @return list<array<string, mixed>>
      */
-    private function mediaSchemas(mixed $content): array
+    private function mediaSchemas(mixed $content, SchemaDialect $dialect): array
     {
         if (!is_array($content)) {
             return [];
         }
         $schemas = [];
         /** @var mixed $definition */
-        foreach ($content as $definition) {
+        foreach ($content as $mediaType => $definition) {
             if (!is_array($definition)) {
                 continue;
             }
@@ -72,13 +73,12 @@ final readonly class OperationSchemas
             if ($schema !== null) {
                 $schemas[] = $schema;
             }
-            /** @var mixed $encoding */
-            $encoding = $definition['encoding'] ?? null;
-            if (!is_array($encoding)) {
-                continue;
+            $items = $dialect === SchemaDialect::OpenApi32 ? SequentialMedia::listSchema($definition['itemSchema'] ?? null) : null;
+            if ($items !== null) {
+                $schemas[] = $items;
             }
             /** @var mixed $property */
-            foreach ($encoding as $property) {
+            foreach ($this->encodings($definition, (string) $mediaType, $dialect) as $property) {
                 if (is_array($property)) {
                     $schemas = [...$schemas, ...$this->headerSchemas($property['headers'] ?? null)];
                 }
@@ -86,6 +86,22 @@ final readonly class OperationSchemas
         }
 
         return $schemas;
+    }
+
+    /**
+     * @param array<array-key, mixed> $definition
+     * @return list<mixed>
+     */
+    private function encodings(array $definition, string $mediaType, SchemaDialect $dialect): array
+    {
+        /** @var mixed $encoding */
+        $encoding = $definition['encoding'] ?? null;
+        $named = is_array($encoding) ? array_values($encoding) : [];
+        if ($dialect !== SchemaDialect::OpenApi32 || !SequentialMedia::isPositional($mediaType)) {
+            return $named;
+        }
+
+        return [...$named, ...array_values(SequentialMedia::positionalEncodings($definition, $mediaType))];
     }
 
     /**

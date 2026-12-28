@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rasuvaeff\OpenApiContract\Internal\Validation;
 
 use Psr\Http\Message\RequestInterface;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\SequentialMedia;
 use Rasuvaeff\OpenApiContract\Internal\Schema\SchemaValidator;
 use Rasuvaeff\OpenApiContract\Internal\Serialization\DuplicateParameterValue;
 use Rasuvaeff\OpenApiContract\Internal\Serialization\ParameterCodec;
@@ -51,6 +52,8 @@ final readonly class RequestValidator
 
     private MultipartBodyDecoder $multipart;
 
+    private SequentialBodyDecoder $sequences;
+
     /**
      * The schema validator is the one collaborator worth sharing: it caches
      * compilations, and a contract validates the same handful of schemas on
@@ -67,6 +70,7 @@ final readonly class RequestValidator
         $this->values = new SchemaValueDecoder();
         $this->forms = new FormUrlencodedBodyDecoder();
         $this->multipart = new MultipartBodyDecoder(schemas: $this->schemas);
+        $this->sequences = new SequentialBodyDecoder();
     }
 
     public function validate(
@@ -401,6 +405,9 @@ final readonly class RequestValidator
         if ($this->declaresNothingValid($definition)) {
             return [$this->bodyViolation($matched, 'request.body.schema', 'Request body does not match its schema')];
         }
+        if ($dialect === SchemaDialect::OpenApi32 && SequentialMedia::isList($definition, $mediaType)) {
+            return $this->validateList($matched, $request, $mediaType, $body, $definition, $dialect);
+        }
         if (!MediaType::isJson($mediaType) && $mediaType !== 'application/x-www-form-urlencoded' && !str_starts_with($mediaType, 'multipart/')) {
             return $this->validateOpaqueBody($matched, $mediaType, $body, $definition, $dialect);
         }
@@ -436,6 +443,31 @@ final readonly class RequestValidator
         }
 
         return [];
+    }
+
+    /**
+     * @param array<array-key, mixed> $definition
+     * @return list<Violation>
+     */
+    private function validateList(MatchedOperation $matched, RequestInterface $request, string $mediaType, string $body, array $definition, SchemaDialect $dialect): array
+    {
+        try {
+            $items = SequentialMedia::isPositional($mediaType)
+                ? $this->multipart->decodeList($body, $request->getHeaderLine('Content-Type'), $definition, $dialect)
+                : $this->sequences->decode($body, $mediaType);
+        } catch (BodyDecodingFailed $exception) {
+            return [$this->bodyViolation($matched, 'request.body.decode', $exception->getMessage())];
+        }
+
+        return $this->listViolations(
+            'Request',
+            $matched,
+            $this->operationPointer($matched) . '/requestBody/content/' . $this->escape($mediaType),
+            $definition,
+            $items,
+            $dialect,
+            SchemaDirection::Request,
+        );
     }
 
     /**
