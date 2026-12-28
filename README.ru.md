@@ -401,21 +401,64 @@ $contract->operation('LINK /orders')->method;                                   
 одно значение, поэтому API-ключ, переданный в query, — его часть: схема формы
 с `additionalProperties: false` обязана объявить имя ключа.
 
+Тело-последовательность читается как список. `schema` проверяет список
+целиком, `itemSchema` — каждый элемент; индекс входит в instance path (`$[1].id`):
+
+```php
+$contract = Contract::fromArray([
+    'openapi' => '3.2.0',
+    'paths' => ['/events' => ['get' => ['responses' => ['200' => ['content' => [
+        'text/event-stream' => ['itemSchema' => [
+            'type' => 'object',
+            'required' => ['event'],
+            'properties' => ['event' => ['enum' => ['created', 'deleted']]],
+        ]],
+    ]]]]]],
+]);
+```
+
+| Media type | Элемент |
+|---|---|
+| `application/jsonl` | один JSON-текст на строку; пустая строка — ошибка |
+| `application/x-ndjson`, `application/ndjson` | то же, пустые строки пропускаются |
+| `application/json-seq`, любой тип `+json-seq` | один JSON-текст после каждого record separator (RFC 7464); число или литерал без пробельного символа после него отвергается как обрезанный |
+| `text/event-stream` | объект с `data` и, если событие их задаёт, `event`, `id` и `retry` (целое). Комментарии, неизвестные поля и события без `data` элементами не считаются. Последнее событие без завершающей пустой строки проверяется, хотя браузер его отбросил бы |
+| `multipart/*`, кроме `multipart/form-data` | часть, по позиции, в запросах и ответах |
+
+Multipart-тело читается по позициям, если объявлены `itemSchema`, либо `schema`
+типа `array`, либо схема без типа, но с `items` или `prefixItems`, либо одни
+позиционные encoding. Схема-объект по-прежнему читает запрос по именам частей.
+Схема части — та, что на её позиции в `prefixItems`, затем `items`, затем
+`itemSchema`; encoding — та, что в `prefixEncoding`, затем `itemEncoding`; из
+encoding действуют только `contentType` и `headers`. Без `contentType`
+принимается любой тип. JSON-часть декодируется, любая другая остаётся строкой и
+читается как число или boolean там, где этого требует схема.
+
+Последовательность, которую нельзя прочитать, даёт `request.body.decode` или
+`response.body.decode`. Пустой ответ с последовательным media type, кроме
+multipart, — список без элементов, а не `response.body.missing`. Строковая
+`schema` без `itemSchema` по-прежнему описывает сырой текст, а без обеих тело не
+читается. Тело всегда проверяется как целое сообщение в пределах
+`messageBodyBytes`: поток, который не кончается, проверить нельзя.
+
+Заголовок ответа `Set-Cookie` со схемой-массивом или схемой-объектом читается по
+значению на строку заголовка. Массив содержит строки как есть; объект, которому
+нужен `explode: true`, — cookie по именам, с атрибутами в значении
+(`lang` → `en-US; Path=/`). Схема-объект без `explode: true`, строка без `=` и повтор имени дают
+`response.header.serialization`.
+
 Пока не поддерживается и отвергается при загрузке документа:
 
-- `itemSchema` у любого media type, поэтому потоки (`application/jsonl`,
-  `text/event-stream`, `multipart/mixed` с чтением по элементам) описать
-  нельзя; последовательный media type с обычной нестроковой `schema`
-  загружается и даёт `*.body.unsupported`, как и под 3.1;
-- `prefixEncoding` и `itemEncoding` у multipart-тела и `encoding`, вложенный в
-  другой `encoding`;
+- `itemSchema` у любого другого media type и у диапазона (`*/*`), а также в
+  `content` параметра `in: querystring`;
+- `prefixEncoding` и `itemEncoding` у multipart-тела, которое читается по именам
+  (`multipart/form-data`, диапазон, схема-объект), `encoding` у тела, которое
+  читается по позициям, а также `encoding`, `prefixEncoding` и `itemEncoding`, вложенные в encoding;
+- `contentSchema` в любой схеме, как и под 3.1, поэтому JSON внутри `data`
+  события описывается только как строка;
 - `$ref` на другой файл из документа, объявляющего `$self`, и ссылка на
   другой документ по его `$self`;
 - требование безопасности, называющее схему по URI.
-
-Заголовок ответа `Set-Cookie` со схемой-массивом или схемой-объектом, который
-3.2 читает по значению на строку заголовка, тоже не поддержан: верный ответ
-получает `response.header.serialization`. Строковая схема работает.
 
 Path template, повторяющий имя параметра (`/a/{id}/b/{id}`), тоже отвергается:
 3.2 запрещает это прямым текстом. Аннотации, добавленные в 3.2 (`summary` у
@@ -746,7 +789,7 @@ vendor/bin/openapi-contract openapi.yaml tests/api-fixtures
 | `request.body.missing` | `required`-тело пустое |
 | `request.body.media_type` | media type тела не объявлен (или у тела нет годного content) |
 | `request.body.json` | JSON-тело не парсится |
-| `request.body.decode` | form- или multipart-тело не декодируется как объявлено |
+| `request.body.decode` | form-, multipart-тело или тело-последовательность не декодируется как объявлено |
 | `request.body.schema` | тело не удовлетворяет схеме — по нарушению на каждый сбойный член, с `keyword` |
 | `request.body.unsupported` | не-JSON и не-form media type несёт схему, которую нельзя проверить на недекодированном payload |
 | `request.body.too_large` | тело больше настроенного `messageBodyBytes`, поэтому не читалось |
@@ -761,6 +804,7 @@ vendor/bin/openapi-contract openapi.yaml tests/api-fixtures
 | `response.header.unsupported` | Header Object использует `content` или style, отличный от `simple` |
 | `response.body.missing` | ответ, объявивший схему, не прислал тела |
 | `response.body.media_type` | media type ответа не объявлен |
+| `response.body.decode` | тело-последовательность или multipart-тело ответа OpenAPI 3.2 не читается по элементам |
 | `response.body.json` | JSON-тело ответа не парсится |
 | `response.body.schema` | тело ответа не удовлетворяет схеме — по нарушению на каждый сбойный член, с `keyword` |
 | `response.body.unsupported` | то же, что `request.body.unsupported`, на стороне ответа |

@@ -88,11 +88,22 @@ Rules:
   refused for arrays/objects; OAuth `deviceAuthorization` flow;
   `discriminator.defaultMapping` → diagnostics only; an absolute `$self`
   repeated in a `$ref` is a same-document reference; `components.mediaTypes`
-  resolve; `Set-Cookie` with an array/object schema is not supported (a correct
-  response gets `response.header.serialization`); `$schema` may name
+  resolve; `Set-Cookie` with an array schema → one item per header line, with
+  an object schema (needs `explode: true`) → cookies by name, attributes kept
+  in the value; sequential bodies → a list, `schema` judges the list and
+  `itemSchema` each item, instance path `$[i]…`: `application/jsonl`,
+  `application/x-ndjson`, `application/ndjson`, `application/json-seq`,
+  `*+json-seq`, `text/event-stream` (item: `data`, `event`, `id`, integer
+  `retry`), and `multipart/*` except form-data by position (`prefixItems` →
+  `items` → `itemSchema`; `prefixEncoding` → `itemEncoding`, only
+  `contentType` and `headers`), an object schema still by name; unreadable →
+  `*.body.decode`; an empty sequential response is `[]`; whole body within
+  `messageBodyBytes`, never an open stream; `$schema` may name
   2020-12 or the 3.2 dialects `2025-09-17`/`2026-02-26`. Refused at load:
-  `itemSchema` anywhere, `prefixEncoding`/`itemEncoding` under multipart,
-  nested `encoding` (`UnsupportedSerialization`); a `$ref` to another file
+  `itemSchema` under any other type or a range, `prefixEncoding`/
+  `itemEncoding` of a multipart body read by name (form-data, a range, an object
+  schema), `encoding` of one read by position, encodings nested in an encoding
+  (`UnsupportedSerialization`), `contentSchema` (as under 3.1); a `$ref` to another file
   from a document with `$self`, a repeated path parameter name
   (`InvalidContract`);
 - documents are bounded: byte size, JSON depth, `$ref` depth, node budget,
@@ -399,7 +410,8 @@ API reference:
   `response.status.mismatch`, `response.header.missing`,
   `response.header.serialization`, `response.header.schema`,
   `response.header.unsupported`, `response.body.missing`,
-  `response.body.media_type`, `response.body.json`, `response.body.schema`,
+  `response.body.media_type`, `response.body.decode`,
+  `response.body.json`, `response.body.schema`,
   `response.body.unsupported`, `response.body.too_large`,
   `response.body.non_seekable`, `response.body.unreadable`.
 - `ContractViolation::fromResult(ValidationResult)` uses the complete bounded

@@ -249,6 +249,7 @@ final class SharedDefinitionsTest
         }
         $validator = new SchemaValidator();
         $grow = function (int $from, int $to) use ($validator, $defs): int {
+            gc_collect_cycles();
             $before = memory_get_usage();
             for ($i = $from; $i < $to; ++$i) {
                 $validator->compile(
@@ -257,6 +258,8 @@ final class SharedDefinitionsTest
                     SchemaDirection::Response,
                 );
             }
+
+            gc_collect_cycles();
 
             return memory_get_usage() - $before;
         };

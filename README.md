@@ -402,21 +402,64 @@ declared there. Because the whole query is one value, an API key sent in the
 query is a part of it: a form schema with `additionalProperties: false` has to
 declare the key's name.
 
+A body that is a sequence is read as a list. `schema` judges the whole list,
+`itemSchema` every item; the index is part of the instance path (`$[1].id`):
+
+```php
+$contract = Contract::fromArray([
+    'openapi' => '3.2.0',
+    'paths' => ['/events' => ['get' => ['responses' => ['200' => ['content' => [
+        'text/event-stream' => ['itemSchema' => [
+            'type' => 'object',
+            'required' => ['event'],
+            'properties' => ['event' => ['enum' => ['created', 'deleted']]],
+        ]],
+    ]]]]]],
+]);
+```
+
+| Media type | An item |
+|---|---|
+| `application/jsonl` | one JSON text per line; a blank line is an error |
+| `application/x-ndjson`, `application/ndjson` | the same, blank lines are skipped |
+| `application/json-seq`, any `+json-seq` type | one JSON text after each record separator (RFC 7464); a number or a literal without whitespace after it is refused as truncated |
+| `text/event-stream` | an object with `data` and, where the event sets them, `event`, `id` and `retry` (an integer). Comments, unknown fields and events without `data` are not items. A last event without its blank line is judged, though a browser would drop it |
+| `multipart/*` except `multipart/form-data` | a part, by position, in requests and responses |
+
+A multipart body is read by position when it declares `itemSchema`, or a
+`schema` of type `array`, or one without a type but with `items` or
+`prefixItems`, or only positional encodings. An object schema keeps reading a
+request by part name. A part has the schema `prefixItems` has at its position,
+then `items`, then `itemSchema`, and the encoding `prefixEncoding` has there,
+then `itemEncoding`; of an encoding only `contentType` and `headers` apply.
+Without a `contentType` any type is accepted. A JSON part is decoded, any other
+is the string it is, read as a number or a boolean where the schema asks for one.
+
+A sequence that cannot be read is `request.body.decode` or
+`response.body.decode`. An empty response to a sequential media type other than
+multipart is a list without items, not `response.body.missing`. A string
+`schema` without `itemSchema` still describes the raw text, and without either
+the body is not read. The body is always judged as a whole message within
+`messageBodyBytes`: a stream that does not end cannot be validated.
+
+A `Set-Cookie` response header with an array or an object schema is read one
+header line per value. An array has the lines as they are; an object, which
+needs `explode: true`, has the cookies by name with their attributes in the
+value (`lang` → `en-US; Path=/`). An object schema without `explode: true`, a
+line without `=` and a repeated name are `response.header.serialization`.
+
 Not supported yet, and refused when the document loads:
 
-- `itemSchema`, whatever the media type, so streams (`application/jsonl`,
-  `text/event-stream`, `multipart/mixed` read item by item) cannot be
-  described; a sequential media type with an ordinary non-string `schema`
-  loads and yields `*.body.unsupported`, as it does under 3.1;
-- `prefixEncoding` and `itemEncoding` of a multipart body, and an `encoding`
-  nested in another one;
+- `itemSchema` under any other media type or a range (`*/*`), and in the
+  `content` of an `in: querystring` parameter;
+- `prefixEncoding` and `itemEncoding` of a multipart body read by name
+  (`multipart/form-data`, a range, an object schema), `encoding` of one read by
+  position, and an `encoding`, `prefixEncoding` or `itemEncoding` nested in an encoding;
+- `contentSchema` in any schema, as under 3.1, so the JSON inside the `data` of
+  an event can be described as a string only;
 - a `$ref` to another file from a document that declares `$self`, and a
   reference to another document by its `$self`;
 - a security requirement that names a scheme by URI.
-
-A `Set-Cookie` response header with an array or an object schema, which 3.2
-reads one header line per value, is not supported either: a correct response
-gets `response.header.serialization`. A string schema works.
 
 A path template that repeats a parameter name (`/a/{id}/b/{id}`) is refused
 too: 3.2 forbids it in so many words. The annotations 3.2 added (`summary` of
@@ -749,7 +792,7 @@ may be reworded in any release, so pin codes rather than text.
 | `request.body.missing` | a `required` body is empty |
 | `request.body.media_type` | the body's media type is not declared (or the body declares no content) |
 | `request.body.json` | a JSON body does not parse |
-| `request.body.decode` | a form or multipart body cannot be decoded as declared |
+| `request.body.decode` | a form, multipart or sequential body cannot be decoded as declared |
 | `request.body.schema` | the body does not satisfy its schema — one violation per failing member, with `keyword` |
 | `request.body.unsupported` | a non-JSON, non-form media type carries a schema no undecoded payload can be judged against |
 | `request.body.too_large` | the body is over the configured `messageBodyBytes`, so it was not read |
@@ -764,6 +807,7 @@ may be reworded in any release, so pin codes rather than text.
 | `response.header.unsupported` | a Header Object uses `content` or a style other than `simple` |
 | `response.body.missing` | a response that declares a schema answered with nothing |
 | `response.body.media_type` | the response media type is not declared |
+| `response.body.decode` | a sequential or multipart body of an OpenAPI 3.2 response cannot be read item by item |
 | `response.body.json` | a JSON response body does not parse |
 | `response.body.schema` | the response body does not satisfy its schema — one violation per failing member, with `keyword` |
 | `response.body.unsupported` | as `request.body.unsupported`, on the response side |

@@ -8,12 +8,14 @@ use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use Rasuvaeff\OpenApiContract\Contract;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\DocumentCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\OperationSchemas;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\PathItemOperations;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\QueryStringParameter;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\SecuritySchemeCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\SequentialMedia;
 use Rasuvaeff\OpenApiContract\Internal\Exception\UnsupportedDialect;
 use Rasuvaeff\OpenApiContract\Internal\Exception\UnsupportedReference;
+use Rasuvaeff\OpenApiContract\Internal\Exception\UnsupportedSchema;
 use Rasuvaeff\OpenApiContract\Internal\Reference\JsonPointerResolver;
 use Rasuvaeff\OpenApiContract\Internal\Schema\SchemaCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Schema\SchemaValidator;
@@ -38,6 +40,7 @@ use Testo\Data\DataProvider;
 use Testo\Test;
 
 #[Test]
+#[Covers(OperationSchemas::class)]
 #[Covers(Contract::class)]
 #[Covers(DocumentCompiler::class)]
 #[Covers(PathItemOperations::class)]
@@ -212,16 +215,34 @@ final class OpenApi32Test
         yield 'query in any case' => [$item(['additionalOperations' => ['Query' => []]]), InvalidContract::class, 'OpenAPI additionalOperations of path item "/x" must not declare "Query": the method has the field "query"'];
         yield 'an empty map declares nothing' => [$item(['additionalOperations' => []]), InvalidContract::class, 'OpenAPI document declares no operations'];
 
-        yield 'itemSchema in a request' => [$body('application/jsonl', ['itemSchema' => self::FILTER]), UnsupportedSerialization::class, 'OpenAPI itemSchema of media type "application/jsonl" of requestBody of operation POST /x is not supported'];
-        yield 'itemSchema in a response' => [$get(['responses' => ['200' => ['content' => ['text/event-stream' => ['itemSchema' => []]]]]]), UnsupportedSerialization::class, 'OpenAPI itemSchema of media type "text/event-stream" of response "200" of operation GET /x is not supported'];
-        yield 'a recursive itemSchema' => [
-            $get(['responses' => ['200' => ['content' => ['application/jsonl' => ['itemSchema' => ['$ref' => '#/components/schemas/Node']]]]]], ['components' => ['schemas' => ['Node' => ['type' => 'object', 'properties' => ['next' => ['$ref' => '#/components/schemas/Node']]]]]]),
-            UnsupportedSerialization::class, 'OpenAPI itemSchema of media type "application/jsonl" of response "200" of operation GET /x is not supported',
+        foreach (['application/json', self::FORM, 'text/plain', 'multipart/form-data', 'multipart/*', 'text/*', '*/*'] as $type) {
+            yield 'itemSchema under ' . $type => [$body($type, ['itemSchema' => []]), UnsupportedSerialization::class, sprintf('OpenAPI itemSchema of media type "%s" of requestBody of operation POST /x is not supported', $type)];
+        }
+        yield 'a recursive itemSchema under a range' => [
+            $get(['responses' => ['200' => ['content' => ['*/*' => ['itemSchema' => ['$ref' => '#/components/schemas/Node']]]]]], ['components' => ['schemas' => ['Node' => ['type' => 'object', 'properties' => ['next' => ['$ref' => '#/components/schemas/Node']]]]]]),
+            UnsupportedSerialization::class, 'OpenAPI itemSchema of media type "*/*" of response "200" of operation GET /x is not supported',
         ];
+        yield 'an itemSchema that is a list' => [$body('application/jsonl', ['itemSchema' => ['x']]), InvalidContract::class, 'OpenAPI schema of itemSchema of media type "application/jsonl" of requestBody of operation POST /x must be an object'];
+        yield 'an itemSchema that does not compile' => [$body('application/jsonl', ['itemSchema' => ['type' => 'string', 'contentSchema' => []]]), UnsupportedSchema::class, 'Unsupported schema keyword "contentSchema": assertion is outside the v0.1 support matrix'];
         foreach (['prefixEncoding' => [[]], 'itemEncoding' => []] as $field => $value) {
-            foreach (['multipart/mixed', 'Multipart/Form-Data; boundary=x', 'multipart/*', '*/*'] as $type) {
+            foreach (['Multipart/Form-Data; boundary=x', 'multipart/*', '*/*'] as $type) {
                 yield $field . ' under ' . $type => [$body($type, $schema + [$field => $value]), UnsupportedSerialization::class, sprintf('OpenAPI %s of media type "%s" of requestBody of operation POST /x is not supported', $field, $type)];
             }
+        }
+        foreach (['prefixEncoding' => [[]], 'itemEncoding' => []] as $field => $value) {
+            yield $field . ' of a body read by name' => [$body('multipart/mixed', ['schema' => ['type' => 'object'], $field => $value]), UnsupportedSerialization::class, sprintf('OpenAPI %s of media type "multipart/mixed" of requestBody of operation POST /x is not supported', $field)];
+            yield 'encoding beside ' . $field => [$body('multipart/mixed', ['encoding' => [], $field => $value]), UnsupportedSerialization::class, 'OpenAPI encoding of media type "multipart/mixed" of requestBody of operation POST /x is not supported'];
+        }
+        foreach ([['itemSchema' => []], ['schema' => ['type' => 'array']]] as $index => $media) {
+            yield 'encoding of a body read by position ' . $index => [$body('multipart/mixed', $media + ['encoding' => ['a' => []]]), UnsupportedSerialization::class, 'OpenAPI encoding of media type "multipart/mixed" of requestBody of operation POST /x is not supported'];
+        }
+        yield 'a prefixEncoding that is a map' => [$body('multipart/mixed', ['prefixEncoding' => ['a' => []]]), InvalidContract::class, 'OpenAPI prefixEncoding of media type "multipart/mixed" of requestBody of operation POST /x must be a list'];
+        yield 'an itemEncoding that is a string' => [$body('multipart/mixed', ['itemEncoding' => 'x']), InvalidContract::class, 'OpenAPI itemEncoding of media type "multipart/mixed" of requestBody of operation POST /x must be an object'];
+        yield 'a broken header of a prefixEncoding' => [$body('multipart/mixed', ['prefixEncoding' => [[], ['headers' => ['X-A' => ['required' => 'yes']]]]]), InvalidContract::class, 'OpenAPI required of header "X-A" of prefixEncoding 1 of media type "multipart/mixed" of requestBody of operation POST /x must be a boolean'];
+        yield 'a header schema of an itemEncoding that does not compile' => [$body('multipart/mixed', ['itemEncoding' => ['headers' => ['X-A' => ['schema' => ['type' => 'string', 'contentSchema' => []]]]]]), UnsupportedSchema::class, 'Unsupported schema keyword "contentSchema": assertion is outside the v0.1 support matrix'];
+        foreach (['encoding', 'prefixEncoding', 'itemEncoding'] as $field) {
+            yield $field . ' nested in an itemEncoding' => [$body('multipart/mixed', ['itemEncoding' => [$field => []]]), UnsupportedSerialization::class, sprintf('OpenAPI %s of itemEncoding of media type "multipart/mixed" of requestBody of operation POST /x is not supported', $field)];
+            yield $field . ' nested in a prefixEncoding' => [$body('multipart/mixed', ['prefixEncoding' => [[], [$field => []]]]), UnsupportedSerialization::class, sprintf('OpenAPI %s of prefixEncoding 1 of media type "multipart/mixed" of requestBody of operation POST /x is not supported', $field)];
         }
         foreach (['encoding', 'prefixEncoding', 'itemEncoding'] as $field) {
             foreach (['multipart/form-data', self::FORM] as $type) {

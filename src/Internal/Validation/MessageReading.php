@@ -6,8 +6,11 @@ namespace Rasuvaeff\OpenApiContract\Internal\Validation;
 
 use Psr\Http\Message\MessageInterface;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\PathItemOperations;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\SequentialMedia;
 use Rasuvaeff\OpenApiContract\Internal\Schema\SchemaFailure;
 use Rasuvaeff\OpenApiContract\MatchedOperation;
+use Rasuvaeff\OpenApiContract\SchemaDialect;
+use Rasuvaeff\OpenApiContract\SchemaDirection;
 use Rasuvaeff\OpenApiContract\Violation;
 
 /**
@@ -147,6 +150,35 @@ trait MessageReading
                 },
                 keyword: $failure->keyword,
             );
+        }
+
+        return $violations;
+    }
+
+    /**
+     * The violations of a body read as a list (OAS 3.2): `schema` judges the
+     * whole list, `itemSchema` every item of it.
+     *
+     * @param 'Request'|'Response' $side
+     * @param array<array-key, mixed> $definition
+     * @param list<mixed> $items
+     * @return list<Violation>
+     */
+    private function listViolations(
+        string $side,
+        MatchedOperation $matched,
+        string $mediaPointer,
+        array $definition,
+        array $items,
+        SchemaDialect $dialect,
+        SchemaDirection $direction,
+    ): array {
+        $violations = [];
+        foreach (['schema' => $this->declaredSchema($definition), 'itemSchema' => SequentialMedia::listSchema($definition['itemSchema'] ?? null)] as $field => $schema) {
+            if ($schema !== null) {
+                $failures = $this->schemas->failures($items, $schema, $dialect, direction: $direction);
+                $violations = [...$violations, ...$this->bodySchemaViolations($side, $matched, $mediaPointer . '/' . $field, $schema, $failures)];
+            }
         }
 
         return $violations;

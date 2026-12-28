@@ -46,8 +46,9 @@ make release-check
   3.1 document with the same fields keeps its verdicts. The methods of a Path
   Item come from `PathItemOperations` alone: a second list of them somewhere
   is how an operation goes unchecked. A 3.2 field that is not evaluated yet
-  (`itemSchema`, positional and nested encoding) is refused at load in
-  `SequentialMedia`.
+  (nested encoding, `itemSchema` under a type that is no sequence) is refused
+  at load in `SequentialMedia`, which also decides whether a body is a list;
+  `SequentialBodyDecoder` and `MultipartBodyDecoder::decodeList()` read it.
 - Unknown `jsonSchemaDialect` and `$schema` values are errors, not annotations.
 - `fromFile()` resolves multi-file documents: relative `$ref`s to sibling
   JSON/YAML files inside the entry file's directory tree, with traversal,

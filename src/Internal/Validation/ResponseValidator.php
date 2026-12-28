@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rasuvaeff\OpenApiContract\Internal\Validation;
 
 use Psr\Http\Message\ResponseInterface;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\SequentialMedia;
 use Rasuvaeff\OpenApiContract\Internal\Response\ResponseSelector;
 use Rasuvaeff\OpenApiContract\Internal\Response\SelectedResponse;
 use Rasuvaeff\OpenApiContract\Internal\Schema\SchemaValidator;
@@ -32,6 +33,10 @@ final readonly class ResponseValidator
 
     private SchemaValueDecoder $values;
 
+    private MultipartBodyDecoder $multipart;
+
+    private SequentialBodyDecoder $sequences;
+
     /** @see RequestValidator::__construct() for why only this one is injected. */
     public function __construct(private Limits $limits, private SchemaValidator $schemas = new SchemaValidator())
     {
@@ -40,6 +45,8 @@ final readonly class ResponseValidator
         // field value is not percent-encoded.
         $this->parameters = new ParameterCodec(percentEncoded: false);
         $this->values = new SchemaValueDecoder();
+        $this->multipart = new MultipartBodyDecoder(schemas: $this->schemas, direction: SchemaDirection::Response);
+        $this->sequences = new SequentialBodyDecoder();
     }
 
     public function validate(
@@ -105,7 +112,7 @@ final readonly class ResponseValidator
 
                 continue;
             }
-            $violations = [...$violations, ...$this->validateHeader($matched, $name, $header, $response->getHeaderLine($name), $dialect, $pointer)];
+            $violations = [...$violations, ...$this->validateHeader($matched, $name, $header, $response->getHeader($name), $dialect, $pointer)];
         }
 
         $content = $definition['content'] ?? null;
@@ -156,7 +163,7 @@ final readonly class ResponseValidator
 
             return new ValidationResult($violations);
         }
-        if ($body === '') {
+        if ($body === '' && !$this->isEmptyList($matched, $response, $content, $dialect)) {
             return new ValidationResult([...$violations, ...$this->missingBody($matched, $content, $response->getStatusCode(), $basePointer)]);
         }
         $mediaType = $this->mediaTypeOf($response);
@@ -174,6 +181,9 @@ final readonly class ResponseValidator
             );
 
             return new ValidationResult($violations);
+        }
+        if ($dialect === SchemaDialect::OpenApi32 && !$this->declaresNothingValid($mediaDefinition) && SequentialMedia::isList($mediaDefinition, $mediaType)) {
+            return new ValidationResult([...$violations, ...$this->validateList($matched, $response, $mediaType, $body, $mediaDefinition, $dialect, $basePointer)]);
         }
         if (!MediaType::isJson($mediaType)) {
             return new ValidationResult([...$violations, ...$this->validateOpaqueBody($matched, $mediaType, $body, $mediaDefinition, $dialect, $basePointer)]);
@@ -244,7 +254,7 @@ final readonly class ResponseValidator
      */
     private function missingBody(MatchedOperation $matched, array $content, int $status, string $basePointer): array
     {
-        if ($matched->operation->method === 'HEAD' || in_array($status, [204, 304], strict: true)) {
+        if ($this->carriesNoBody($matched, $status)) {
             return [];
         }
         $declaresSchema = false;
@@ -269,6 +279,64 @@ final readonly class ResponseValidator
             actual: null,
             message: 'Declared response body is missing',
         )];
+    }
+
+    /**
+     * Whether an empty body is a sequence of no items: a stream that sent
+     * nothing has answered. A multipart body has at least one part, and a
+     * response that carries no body by definition has nothing to judge.
+     *
+     * @param array<array-key, mixed> $content
+     */
+    private function isEmptyList(MatchedOperation $matched, ResponseInterface $response, array $content, SchemaDialect $dialect): bool
+    {
+        if ($dialect !== SchemaDialect::OpenApi32 || $this->carriesNoBody($matched, $response->getStatusCode())) {
+            return false;
+        }
+        $mediaType = $this->mediaTypeOf($response);
+        $definition = $this->mediaDefinition($content, $mediaType);
+
+        return $definition !== null && SequentialBodyDecoder::reads($mediaType) && SequentialMedia::isList($definition, $mediaType);
+    }
+
+    private function carriesNoBody(MatchedOperation $matched, int $status): bool
+    {
+        return $matched->operation->method === 'HEAD' || in_array($status, [204, 304], strict: true);
+    }
+
+    /**
+     * @param array<array-key, mixed> $definition
+     * @return list<Violation>
+     */
+    private function validateList(
+        MatchedOperation $matched,
+        ResponseInterface $response,
+        string $mediaType,
+        string $body,
+        array $definition,
+        SchemaDialect $dialect,
+        string $basePointer,
+    ): array {
+        $pointer = $basePointer . '/content/' . $this->escape($mediaType);
+
+        try {
+            $items = SequentialMedia::isPositional($mediaType)
+                ? $this->multipart->decodeList($body, $response->getHeaderLine('Content-Type'), $definition, $dialect)
+                : $this->sequences->decode($body, $mediaType);
+        } catch (BodyDecodingFailed $exception) {
+            return [new Violation(
+                code: 'response.body.decode',
+                operation: $matched->operation->key,
+                location: 'body',
+                instancePath: '$',
+                specPointer: $pointer,
+                expected: 'body of the declared media type',
+                actual: $body,
+                message: $exception->getMessage(),
+            )];
+        }
+
+        return $this->listViolations('Response', $matched, $pointer, $definition, $items, $dialect, SchemaDirection::Response);
     }
 
     /**
@@ -339,16 +407,18 @@ final readonly class ResponseValidator
      * any style other than `simple` cannot be evaluated and fail closed.
      *
      * @param array<array-key, mixed> $header
+     * @param array<array-key, string> $lines the field lines of the header
      * @return list<Violation>
      */
     private function validateHeader(
         MatchedOperation $matched,
         string $name,
         array $header,
-        string $wire,
+        array $lines,
         SchemaDialect $dialect,
         string $pointer,
     ): array {
+        $wire = implode(', ', $lines);
         if ($this->declaresNothingValid($header)) {
             // The boolean schema `false` admits no value at all, and the
             // header arrived. A body declaring it has always been fail-closed;
@@ -389,14 +459,12 @@ final readonly class ResponseValidator
             $wire = $this->parameters->withoutHeaderWhitespace($wire);
         }
 
+        $explode = ($header['explode'] ?? false) === true;
+
         try {
-            $parsed = $this->parameters->parse(
-                name: $name,
-                wire: $wire,
-                style: ParameterStyle::Simple,
-                explode: ($header['explode'] ?? false) === true,
-                kind: $kind,
-            );
+            $parsed = $dialect === SchemaDialect::OpenApi32 && $kind !== ParameterKind::Scalar && strcasecmp($name, 'set-cookie') === 0
+                ? $this->cookies($lines, $kind, $explode)
+                : $this->parameters->parse(name: $name, wire: $wire, style: ParameterStyle::Simple, explode: $explode, kind: $kind);
             /** @var mixed $value */
             $value = $this->values->coerce($parsed, $schema);
         } catch (InvalidContract $exception) {
@@ -431,5 +499,31 @@ final readonly class ResponseValidator
             actual: $value,
             message: sprintf('Response header "%s" does not match its schema', $name),
         )];
+    }
+
+    /**
+     * `Set-Cookie` as OAS 3.2 reads it: one value per field line, commas and
+     * all. An array has the lines as they are, an object the cookies by name
+     * with their attributes kept in the value. Two cookies of one name fit no
+     * object, and only `explode: true` writes a member as `name=value`.
+     *
+     * @param array<array-key, string> $lines
+     * @return list<string>|array<string, string>
+     */
+    private function cookies(array $lines, ParameterKind $kind, bool $explode): array
+    {
+        if ($kind === ParameterKind::List) {
+            return array_values($lines);
+        }
+        $cookies = [];
+        foreach ($lines as $line) {
+            $pair = explode('=', $line, 2);
+            if (!$explode || !isset($pair[1]) || array_key_exists($pair[0], $cookies)) {
+                throw new \InvalidArgumentException('Set-Cookie is not an object of cookies');
+            }
+            $cookies[$pair[0]] = $pair[1];
+        }
+
+        return $cookies;
     }
 }
