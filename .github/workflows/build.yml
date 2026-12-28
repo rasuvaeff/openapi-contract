@@ -9,9 +9,12 @@ on:
 permissions:
   contents: read
 
+# Only a pull request cancels its own stale runs. Every push to master gets a
+# group of its own: that run carries the full mutation pass, and the next push
+# (a CHANGELOG-only release commit skips mutation) would cancel it for good.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -187,6 +190,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # HEAD is the PR merge commit; its first parent is the mutation base.
+          fetch-depth: 2
 
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
@@ -225,8 +230,33 @@ jobs:
           path: build/property-db
           key: property-db-${{ github.run_id }}-${{ github.run_attempt }}
 
+      # A pull request mutates only the lines it adds to src. The full run stays
+      # on master, and here whenever the diff cannot answer:
+      #   - dependencies, suites or the gate itself changed;
+      #   - src is untouched, or only lost lines: zero mutants would be a pass
+      #     even for a PR that deletes tests;
+      #   - a src file was deleted or renamed: Infection's diff filter is AM;
+      #   - the diff run is red: a few mutants are too small a sample for
+      #     minMsi, so the full run decides.
       - name: Mutation testing
-        run: composer mutation
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          diff_is_enough() {
+            [ "$EVENT_NAME" = "pull_request" ] || return 1
+            git diff --quiet HEAD^1 HEAD -- composer.json testo.php infection.json5 || return 1
+            git diff --quiet --diff-filter=am HEAD^1 HEAD -- src || return 1
+            git diff --numstat HEAD^1 HEAD -- src | grep -qE '^[1-9]'
+          }
+
+          if diff_is_enough; then
+            if composer mutation -- --git-diff-lines --git-diff-base=HEAD^1 --ignore-msi-with-no-mutations; then
+              exit 0
+            fi
+            echo "::notice::The diff-only mutation run failed; the full run decides."
+          fi
+
+          composer mutation
 
   compatibility:
     name: Backward compatibility

@@ -87,6 +87,54 @@ jobs:
             exit 1
           fi
 
+      # Pull requests mutate only their own diff, so the full mutation run on
+      # master is the one that covers the package. A release commit usually
+      # touches CHANGELOG.md alone and skips it; the verdict then belongs to the
+      # newest commit since the previous tag that did run it.
+      - name: Verify the last full mutation run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v*' "$SHA^" 2>/dev/null || true)
+          range="${previous:+$previous..}$SHA"
+          deadline=$(( SECONDS + 3600 ))
+
+          for commit in $(git rev-list --first-parent "$range"); do
+            while :; do
+              state=$(gh api --method GET "repos/$REPO/commits/$commit/check-runs" \
+                -f check_name='Coverage & Mutation' \
+                --jq '[.check_runs[] | .conclusion // "pending"] | unique
+                  | if length == 0 then "none"
+                    elif index("pending") then "pending"
+                    else (. - ["skipped"] | if length == 0 then "skipped" else join(",") end) end')
+
+              [ "$state" = "pending" ] || break
+
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "::error::Mutation testing on $commit is still running after an hour." \
+                  "Re-run this workflow once it has finished; the tag does not need to move."
+                exit 1
+              fi
+
+              echo "Waiting for mutation testing on $commit…"
+              sleep 30
+            done
+
+            case "$state" in
+              none|skipped) continue ;;
+              success) echo "Mutation testing passed on $commit."; exit 0 ;;
+              *)
+                echo "::error::Mutation testing on $commit ended with: $state." \
+                  "Re-run or fix it on master before publishing the release."
+                exit 1
+                ;;
+            esac
+          done
+
+          echo "::notice::No mutation run since ${previous:-the first commit}: nothing it covers has changed."
+
       - name: Extract the changelog section for this tag
         env:
           TAG: ${{ github.ref_name }}
