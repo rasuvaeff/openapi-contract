@@ -1,7 +1,7 @@
 {
     "version": 1,
     "recordedBy": "rasuvaeff/property-testing-openapi",
-    "contractVersionAtRecording": "v0.20.0",
+    "contractVersionAtRecording": "v0.21.0",
     "seeds": {
         "valid": 10,
         "invalid": 3
@@ -2593,6 +2593,207 @@
                             "responses": {
                                 "204": []
                             }
+                        }
+                    }
+                },
+                "/imports": {
+                    "post": {
+                        "operationId": "imports.create",
+                        "requestBody": {
+                            "required": true,
+                            "content": {
+                                "application/jsonl": {
+                                    "schema": {
+                                        "type": "array",
+                                        "maxItems": 4
+                                    },
+                                    "itemSchema": {
+                                        "type": "object",
+                                        "required": [
+                                            "sku"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "sku": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 5
+                                            },
+                                            "stock": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 50
+                                            },
+                                            "meta": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "note": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 5
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
+                "/sequences": {
+                    "post": {
+                        "operationId": "sequences.create",
+                        "requestBody": {
+                            "required": true,
+                            "content": {
+                                "application/json-seq": {
+                                    "itemSchema": {
+                                        "type": [
+                                            "number",
+                                            "boolean",
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 4
+                                    }
+                                },
+                                "application/x-ndjson": {
+                                    "schema": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "maxItems": 3,
+                                        "prefixItems": [
+                                            {
+                                                "type": "string",
+                                                "enum": [
+                                                    "v1",
+                                                    "v2"
+                                                ]
+                                            }
+                                        ],
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
+                "/signals": {
+                    "post": {
+                        "operationId": "signals.create",
+                        "requestBody": {
+                            "required": true,
+                            "content": {
+                                "text/event-stream": {
+                                    "itemSchema": {
+                                        "type": "object",
+                                        "required": [
+                                            "event"
+                                        ],
+                                        "properties": {
+                                            "event": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "created",
+                                                    "deleted"
+                                                ]
+                                            },
+                                            "data": {
+                                                "type": "string",
+                                                "maxLength": 12
+                                            },
+                                            "id": {
+                                                "type": "string",
+                                                "pattern": "^[a-f0-9]{4}$"
+                                            },
+                                            "retry": {
+                                                "type": "integer",
+                                                "minimum": 100,
+                                                "maximum": 5000
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
+                "/bundles": {
+                    "post": {
+                        "operationId": "bundles.create",
+                        "requestBody": {
+                            "required": true,
+                            "content": {
+                                "multipart/mixed": {
+                                    "schema": {
+                                        "type": "array",
+                                        "minItems": 2,
+                                        "maxItems": 4,
+                                        "prefixItems": [
+                                            {
+                                                "type": "object",
+                                                "required": [
+                                                    "id"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tags": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 9
+                                            }
+                                        ],
+                                        "items": []
+                                    },
+                                    "prefixEncoding": [
+                                        {
+                                            "contentType": "application/json"
+                                        },
+                                        {
+                                            "contentType": "text/plain",
+                                            "headers": {
+                                                "X-Unit": {
+                                                    "required": true,
+                                                    "schema": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "px",
+                                                            "pt"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "itemEncoding": {
+                                        "contentType": "image/png, image/jpeg"
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {
+                            "204": []
                         }
                     }
                 }
@@ -5301,6 +5502,216 @@
                 "body": {
                     "encoding": "utf8",
                     "content": "{\"name\":\"\\u2df6\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "bundles.create/valid/1",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-9d26ebd64e24f38e"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "LS1vcGVuYXBpLTlkMjZlYmQ2NGUyNGYzOGUNCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vanNvbg0KDQp7ImlkIjotNTAsInRhZ3MiOnsiaGQiOm51bGwsImNtaHR0IjoiXHUwMTZiIiwicHJxY3J6aiI6IlJcdWQ5MjRcdWRmNzBcdWRiMDVcdWRlM2N6IiwiaiI6IidiIiwiZSI6bnVsbCwicmtsanJsIjo3MjgsImlzZ2NqIjotNTUwLCJrIjoiek5xXHUwMGJhJnhcdWQ4MTRcdWRlNGMiLCJydiI6ZmFsc2UsInlueiI6InVcdTAyMDAiLCJjIjpmYWxzZX19DQotLW9wZW5hcGktOWQyNmViZDY0ZTI0ZjM4ZQ0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluDQpYLVVuaXQ6IHB0DQoNCjcNCi0tb3BlbmFwaS05ZDI2ZWJkNjRlMjRmMzhlDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQo3s7M9m+Er1O9o5n1frhUNCi0tb3BlbmFwaS05ZDI2ZWJkNjRlMjRmMzhlDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQoGDruX6JFqx4drpEqfJHoEc9+47oZTH7OvCG/RuDPpr0Db8AG/fANGr7sMQLCi54skPix+e43Lg9dp320DDg0KLS1vcGVuYXBpLTlkMjZlYmQ2NGUyNGYzOGUtLQ0K"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "bundles.create/valid/10",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-1b7600482b7319ca"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "--openapi-1b7600482b7319ca\r\nContent-Type: application/json\r\n\r\n{\"id\":-248,\"tags\":{\"epoaipu\":-697,\"otprfrxr\":null,\"t\":\"\\u00ccD\",\"wf\":null,\"dkmigbea\":-159,\"wthozfje\":-995,\"axzyeyez\":false,\"tnkomoy\":\"\\udb19\\udf86\\/-\\u0197\",\"kzvb\":true,\"avucu\":null,\"yfer\":321,\"hj\":\"J\\u15f0K\",\"kirkd\":\"\\ud988\\uddb7AW'\"}}\r\n--openapi-1b7600482b7319ca\r\nContent-Type: text/plain\r\nX-Unit: pt\r\n\r\n9\r\n--openapi-1b7600482b7319ca--\r\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "bundles.create/valid/2",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-dfe191839f4fbe0d"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "--openapi-dfe191839f4fbe0d\r\nContent-Type: application/json\r\n\r\n{\"id\":100}\r\n--openapi-dfe191839f4fbe0d\r\nContent-Type: text/plain\r\nX-Unit: pt\r\n\r\n5\r\n--openapi-dfe191839f4fbe0d--\r\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "bundles.create/valid/3",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-27bad5753f1cacbb"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "LS1vcGVuYXBpLTI3YmFkNTc1M2YxY2FjYmINCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vanNvbg0KDQp7ImlkIjotMTE2fQ0KLS1vcGVuYXBpLTI3YmFkNTc1M2YxY2FjYmINCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbg0KWC1Vbml0OiBwdA0KDQo5DQotLW9wZW5hcGktMjdiYWQ1NzUzZjFjYWNiYg0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0K8jPworEY3j9TVd1nfUUMWnGOXZ+BMfeBEiUNCi0tb3BlbmFwaS0yN2JhZDU3NTNmMWNhY2JiDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQoqpP6+1Mu0tf2bpylwX7D5anCKoHTkn3iQNdpFXkUPJeKnrlw0ymI9fgjdbRBqugl1DQotLW9wZW5hcGktMjdiYWQ1NzUzZjFjYWNiYi0tDQo="
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "bundles.create/valid/4",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-74627da2a91f2abf"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "--openapi-74627da2a91f2abf\r\nContent-Type: application/json\r\n\r\n{\"id\":1,\"tags\":{\"khvmqr\":true,\"xo\":null,\"l\":true,\"alf\":\"\\ufeff,\\u200f\",\"tbrsoc\":true,\"vlxzhat\":\" \",\"cm\":\"\\u0197\",\"mcdm\":\">\\u59a7\\udb40\\udc41\",\"fyamlrg\":1000}}\r\n--openapi-74627da2a91f2abf\r\nContent-Type: text/plain\r\nX-Unit: pt\r\n\r\n9\r\n--openapi-74627da2a91f2abf--\r\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "bundles.create/valid/5",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-305b54ba0fc4b00a"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "--openapi-305b54ba0fc4b00a\r\nContent-Type: application/json\r\n\r\n{\"id\":-945}\r\n--openapi-305b54ba0fc4b00a\r\nContent-Type: text/plain\r\nX-Unit: pt\r\n\r\n7\r\n--openapi-305b54ba0fc4b00a--\r\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "bundles.create/valid/6",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-5b35a226e6ed2900"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "LS1vcGVuYXBpLTViMzVhMjI2ZTZlZDI5MDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vanNvbg0KDQp7ImlkIjotMjE0fQ0KLS1vcGVuYXBpLTViMzVhMjI2ZTZlZDI5MDANCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbg0KWC1Vbml0OiBwdA0KDQo5DQotLW9wZW5hcGktNWIzNWEyMjZlNmVkMjkwMA0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0KO/gNCi0tb3BlbmFwaS01YjM1YTIyNmU2ZWQyOTAwDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQoFovAdfyrCNq7qwlwT6iLUehzu48uGGII8j9/5HA0KLS1vcGVuYXBpLTViMzVhMjI2ZTZlZDI5MDAtLQ0K"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "bundles.create/valid/7",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-533946ac2791ad8c"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "--openapi-533946ac2791ad8c\r\nContent-Type: application/json\r\n\r\n{\"id\":480,\"tags\":{\"e\":false,\"o\":\"\\u39a6\\ud8d4\\ude66wR\",\"tc\":false,\"c\":false}}\r\n--openapi-533946ac2791ad8c\r\nContent-Type: text/plain\r\nX-Unit: pt\r\n\r\n9\r\n--openapi-533946ac2791ad8c--\r\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "bundles.create/valid/8",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-4da522d766fd022a"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "LS1vcGVuYXBpLTRkYTUyMmQ3NjZmZDAyMmENCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24vanNvbg0KDQp7ImlkIjotNTMxfQ0KLS1vcGVuYXBpLTRkYTUyMmQ3NjZmZDAyMmENCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbg0KWC1Vbml0OiBwdA0KDQo5DQotLW9wZW5hcGktNGRhNTIyZDc2NmZkMDIyYQ0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0Ks4ilBa1Lajbv1+ZdOcEdrWGSvxJndt45qOZbVAUuYBDg+Dv31XSuJKC9HSv5/JFJlD7gTieBtAJ+/HZYQn72mA0KLS1vcGVuYXBpLTRkYTUyMmQ3NjZmZDAyMmEtLQ0K"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "bundles.create/valid/9",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-60786fe007343dad"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "--openapi-60786fe007343dad\r\nContent-Type: application/json\r\n\r\n{\"id\":591}\r\n--openapi-60786fe007343dad\r\nContent-Type: text/plain\r\nX-Unit: pt\r\n\r\n7\r\n--openapi-60786fe007343dad--\r\n"
                 }
             },
             "expect": {
@@ -11612,6 +12023,528 @@
                 "body": {
                     "encoding": "utf8",
                     "content": "{\"host\":\"sk5kvz1.mpc4.h0\",\"address\":\"c1bb:da1:0:1:9e3f:ffff:4b04:e963\",\"opens\":\"10:14:40-08:30\",\"period\":\"P10DT0H6M\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "imports.create/body-boundary/1",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\ud99f\\udf00I[d\\uc29b\",\"stock\":-1}\n{\"sku\":\"F\\u01fd\"}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "stock"
+                }
+            }
+        },
+        {
+            "name": "imports.create/body-boundary/2",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"Z\\ud894\\udc61\",\"stock\":-1}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "stock"
+                }
+            }
+        },
+        {
+            "name": "imports.create/body-boundary/3",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\u85e8p&\",\"stock\":-1,\"meta\":{\"note\":\"%!\\ud843\\udc89\"}}\n{\"sku\":\"\\uda3d\\udd83=9\",\"stock\":31,\"meta\":{}}\n{\"sku\":\"\\n\",\"stock\":0}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "stock"
+                }
+            }
+        },
+        {
+            "name": "imports.create/body-length/1",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"aaaaaa\",\"stock\":48}\n{\"sku\":\"F\\u01fd\"}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "sku"
+                }
+            }
+        },
+        {
+            "name": "imports.create/body-length/2",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"aaaaaa\",\"stock\":0}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "sku"
+                }
+            }
+        },
+        {
+            "name": "imports.create/body-length/3",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"aaaaaa\",\"stock\":27,\"meta\":{\"note\":\"%!\\ud843\\udc89\"}}\n{\"sku\":\"\\uda3d\\udd83=9\",\"stock\":31,\"meta\":{}}\n{\"sku\":\"\\n\",\"stock\":0}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "sku"
+                }
+            }
+        },
+        {
+            "name": "imports.create/body-type/1",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":4096,\"stock\":48}\n{\"sku\":\"F\\u01fd\"}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "sku"
+                }
+            }
+        },
+        {
+            "name": "imports.create/body-type/2",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"Z\\ud894\\udc61\",\"stock\":\"not-a-integer\"}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "stock"
+                }
+            }
+        },
+        {
+            "name": "imports.create/body-type/3",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\u85e8p&\",\"stock\":\"not-a-integer\",\"meta\":{\"note\":\"%!\\ud843\\udc89\"}}\n{\"sku\":\"\\uda3d\\udd83=9\",\"stock\":31,\"meta\":{}}\n{\"sku\":\"\\n\",\"stock\":0}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "stock"
+                }
+            }
+        },
+        {
+            "name": "imports.create/json-syntax/1",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "imports.create/json-syntax/2",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "imports.create/json-syntax/3",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "imports.create/valid/1",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\ud99f\\udf00I[d\\uc29b\",\"stock\":48}\n{\"sku\":\"F\\u01fd\"}\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "imports.create/valid/10",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\u50e0\\u00adq\",\"stock\":35,\"meta\":{}}\n{\"sku\":\"`=\\u0308(\\ud813\\udc86\",\"meta\":{\"note\":null}}\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "imports.create/valid/2",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"Z\\ud894\\udc61\",\"stock\":0}\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "imports.create/valid/3",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\u85e8p&\",\"stock\":27,\"meta\":{\"note\":\"%!\\ud843\\udc89\"}}\n{\"sku\":\"\\uda3d\\udd83=9\",\"stock\":31,\"meta\":{}}\n{\"sku\":\"\\n\",\"stock\":0}\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "imports.create/valid/4",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"e\\u00d4\"}\n{\"sku\":\"\\u9627\",\"stock\":50}\n{\"sku\":\"|\\u4746&kE\",\"stock\":50,\"meta\":{}}\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "imports.create/valid/5",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"&6n\",\"meta\":{}}\n{\"sku\":\"\\u92ab\\ud8a6\\udef0\\u021dua\",\"stock\":47,\"meta\":{\"note\":\"\"}}\n{\"sku\":\"e\"}\n{\"sku\":\"5\\ucf0e\\u0158E)\",\"stock\":21}\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "imports.create/valid/6",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"8\\u8b2f\\u020c\\udbd7\\ude0f\",\"stock\":50,\"meta\":{}}\n{\"sku\":\"I{Ty\",\"stock\":0,\"meta\":{}}\n{\"sku\":\"'n6\",\"stock\":15}\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "imports.create/valid/7",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\u00d5\\u3777\",\"stock\":2}\n{\"sku\":\"C}\"}\n{\"sku\":\"0\",\"stock\":0}\n{\"sku\":\"e\\u0301\",\"stock\":41}\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "imports.create/valid/8",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\udb25\\udd9c\\u0132\",\"stock\":19}\n{\"sku\":\"\\udbc2\\udda9 \\ud83d\\ude00\",\"stock\":49}\n{\"sku\":\"\\u23ea\\u7634!\",\"stock\":0,\"meta\":{\"note\":\"t\\udb40\\udc41R\"}}\n{\"sku\":\"2^\\udb82\\udf09\\ud83d\\udc68\"}\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "imports.create/valid/9",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\u2df6\\udbaa\\udcff\\udb59\\udea1K:\"}\n{\"sku\":\"(v%L\",\"stock\":36}\n{\"sku\":\"\\\"\",\"stock\":38}\n"
                 }
             },
             "expect": {
@@ -20184,6 +21117,372 @@
             }
         },
         {
+            "name": "sequences.create/body-length/1",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "HiJhYWFhYSIKHnRydWUKHm51bGwKHiIiCh50cnVlCh50cnVlCh5udWxsCh5mYWxzZQoedHJ1ZQoeNjU4LjkyNzEyNjc0NDM1NTMKHi02MjUuNDExMjk0MDMxMTIxOAoeIlx1MDIwOVx1ZDhlM1x1ZGZlNH0iCh50cnVlCh44NzUuOTM1MjUzNjA1MjM3OQo="
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "$"
+                }
+            }
+        },
+        {
+            "name": "sequences.create/body-length/2",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "HiJhYWFhYSIKHiJ/QyIKHnRydWUKHm51bGwKHnRydWUKHm51bGwKHm51bGwKHiJhXG4iCh4tMjM5LjQ0NDQzMDM3NjA0ODMzCh4iIgoebnVsbAoebnVsbAoebnVsbAoeIlx1MDI0NCIKHm51bGwKHm51bGwK"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "$"
+                }
+            }
+        },
+        {
+            "name": "sequences.create/body-length/3",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "HiJhYWFhYSIKHjAKHnRydWUKHm51bGwKHiIiCh5mYWxzZQoedHJ1ZQoeIjAiCh44MDYuMjYwNjI2OTUxOTU4OAo="
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "$"
+                }
+            }
+        },
+        {
+            "name": "sequences.create/json-syntax/1",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "sequences.create/json-syntax/2",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "sequences.create/json-syntax/3",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "sequences.create/valid/1",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-ndjson"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "\"v1\"\n18\n562\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sequences.create/valid/10",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-ndjson"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "\"v1\"\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sequences.create/valid/2",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "HmZhbHNlCh4if0MiCh50cnVlCh5udWxsCh50cnVlCh5udWxsCh5udWxsCh4iYVxuIgoeLTIzOS40NDQ0MzAzNzYwNDgzMwoeIiIKHm51bGwKHm51bGwKHm51bGwKHiJcdTAyNDQiCh5udWxsCh5udWxsCg=="
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sequences.create/valid/3",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "HnRydWUKHjAKHnRydWUKHm51bGwKHiIiCh5mYWxzZQoedHJ1ZQoeIjAiCh44MDYuMjYwNjI2OTUxOTU4OAo="
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sequences.create/valid/4",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "Hm51bGwKHnRydWUKHi04OTcuMjY1MDYxNDEyNDI4MwoeZmFsc2UKHi0xMDAwCh4iNH0iCh4xNzkuNzA3OTM0OTkzMjc0NjUKHi05Ny44MzEzNDg1NDUwMTQ2MwoedHJ1ZQoeZmFsc2UKHmZhbHNlCh41NDkuNDQ4MzUyODk1NDg1NAoeIlx1ZDk0M1x1ZGM1NCIKHm51bGwKHi0xMDAwCg=="
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sequences.create/valid/5",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-ndjson"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "\"v2\"\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sequences.create/valid/6",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "Hm51bGwKHjIxMC42MTc5NTc4MjYwMzUwOAoeIlx1NjdmMX9cdWViYWEiCh5udWxsCh5mYWxzZQoeIlx1MDIzYyIKHi0zOTkuNDQ0MTc4NDQ2MzkzNgoeIkEiCh5mYWxzZQoeIkEiCg=="
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sequences.create/valid/7",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-ndjson"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "\"v2\"\n-723\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sequences.create/valid/8",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-ndjson"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "\"v2\"\n-531\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "sequences.create/valid/9",
+            "document": "modern",
+            "operationId": "sequences.create",
+            "request": {
+                "method": "POST",
+                "target": "/sequences",
+                "headers": {
+                    "Content-Type": [
+                        "application/json-seq"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "HiJcdWRiYWFcdWRjZmZcdWRiNTlcdWRlYTEiCh5mYWxzZQoeNzc3LjU5MzQ4MTUxNTEwMjcKHmZhbHNlCh50cnVlCh50cnVlCh4tMTQ4LjY2NDgzMTExNDk0MTY1Ch5udWxsCh4tNTQyLjQ0Nzc1Njg2OTY5Ch4iIgoeMAoeIiIKHjU3OS4xODc3NDY0NzYxNDg1Cg=="
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
             "name": "sessions.get/enum/1",
             "document": "modern",
             "operationId": "sessions.get",
@@ -21461,6 +22760,528 @@
                 "body": {
                     "encoding": "utf8",
                     "content": "{\"kind\":\"expedited\",\"weightKg\":25,\"carrierCode\":\"\\udbaa\\udcff\\udb59\\udea1K:5\\u0308\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "signals.create/body-boundary/1",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: deleted\nretry: 99\ndata: W\n\nevent: deleted\nretry: 4741\ndata: PFK21t<9\n\nevent: created\nid: ea28\ndata: h8:\n\nevent: deleted\nid: 9626\nretry: 3417\ndata: 9GGX\"Jq<,r,\n\nevent: created\nid: 3efa\ndata: K '8C\"qQ.\n\nevent: deleted\nid: 69bf\nretry: 5000\ndata: 0)\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "retry"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-boundary/2",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: created\nretry: 99\ndata: I [\n\nevent: deleted\nretry: 5000\ndata: t}<eui;/b/HW\n\nevent: deleted\nretry: 368\ndata: C:AW\n\nevent: deleted\nid: 4b85\nretry: 3775\ndata: 4n8^'n4_\\F\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "retry"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-boundary/3",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: created\nretry: 99\ndata: +^\n\nevent: deleted\ndata: y-.r\n\nevent: deleted\nid: 5646\nretry: 3735\ndata: &\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "retry"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-enum/1",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: __openapi_misuse__\ndata: W\n\nevent: deleted\nretry: 4741\ndata: PFK21t<9\n\nevent: created\nid: ea28\ndata: h8:\n\nevent: deleted\nid: 9626\nretry: 3417\ndata: 9GGX\"Jq<,r,\n\nevent: created\nid: 3efa\ndata: K '8C\"qQ.\n\nevent: deleted\nid: 69bf\nretry: 5000\ndata: 0)\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "body",
+                    "name": "event"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-enum/2",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: __openapi_misuse__\nretry: 2600\ndata: I [\n\nevent: deleted\nretry: 5000\ndata: t}<eui;/b/HW\n\nevent: deleted\nretry: 368\ndata: C:AW\n\nevent: deleted\nid: 4b85\nretry: 3775\ndata: 4n8^'n4_\\F\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "body",
+                    "name": "event"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-enum/3",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: __openapi_misuse__\nretry: 5000\ndata: +^\n\nevent: deleted\ndata: y-.r\n\nevent: deleted\nid: 5646\nretry: 3735\ndata: &\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "body",
+                    "name": "event"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-length/1",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: deleted\ndata: aaaaaaaaaaaaa\n\nevent: deleted\nretry: 4741\ndata: PFK21t<9\n\nevent: created\nid: ea28\ndata: h8:\n\nevent: deleted\nid: 9626\nretry: 3417\ndata: 9GGX\"Jq<,r,\n\nevent: created\nid: 3efa\ndata: K '8C\"qQ.\n\nevent: deleted\nid: 69bf\nretry: 5000\ndata: 0)\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "data"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-length/2",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: created\nretry: 2600\ndata: aaaaaaaaaaaaa\n\nevent: deleted\nretry: 5000\ndata: t}<eui;/b/HW\n\nevent: deleted\nretry: 368\ndata: C:AW\n\nevent: deleted\nid: 4b85\nretry: 3775\ndata: 4n8^'n4_\\F\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "data"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-length/3",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: created\nretry: 5000\ndata: aaaaaaaaaaaaa\n\nevent: deleted\ndata: y-.r\n\nevent: deleted\nid: 5646\nretry: 3735\ndata: &\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "data"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-pattern/1",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: deleted\nid: \ndata: W\n\nevent: deleted\nretry: 4741\ndata: PFK21t<9\n\nevent: created\nid: ea28\ndata: h8:\n\nevent: deleted\nid: 9626\nretry: 3417\ndata: 9GGX\"Jq<,r,\n\nevent: created\nid: 3efa\ndata: K '8C\"qQ.\n\nevent: deleted\nid: 69bf\nretry: 5000\ndata: 0)\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "pattern",
+                    "location": "body",
+                    "name": "id"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-pattern/2",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: created\nid: \nretry: 2600\ndata: I [\n\nevent: deleted\nretry: 5000\ndata: t}<eui;/b/HW\n\nevent: deleted\nretry: 368\ndata: C:AW\n\nevent: deleted\nid: 4b85\nretry: 3775\ndata: 4n8^'n4_\\F\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "pattern",
+                    "location": "body",
+                    "name": "id"
+                }
+            }
+        },
+        {
+            "name": "signals.create/body-pattern/3",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: created\nid: \nretry: 5000\ndata: +^\n\nevent: deleted\ndata: y-.r\n\nevent: deleted\nid: 5646\nretry: 3735\ndata: &\n\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "pattern",
+                    "location": "body",
+                    "name": "id"
+                }
+            }
+        },
+        {
+            "name": "signals.create/valid/1",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: deleted\ndata: W\n\nevent: deleted\nretry: 4741\ndata: PFK21t<9\n\nevent: created\nid: ea28\ndata: h8:\n\nevent: deleted\nid: 9626\nretry: 3417\ndata: 9GGX\"Jq<,r,\n\nevent: created\nid: 3efa\ndata: K '8C\"qQ.\n\nevent: deleted\nid: 69bf\nretry: 5000\ndata: 0)\n\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "signals.create/valid/10",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: deleted\nretry: 1705\ndata: _t\n\nevent: created\nid: 8283\ndata: AlOP3uT5\n\nevent: deleted\ndata: ZNY|#\n\nevent: deleted\nid: 5ba6\nretry: 1246\ndata: =\\B\n\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "signals.create/valid/2",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: created\nretry: 2600\ndata: I [\n\nevent: deleted\nretry: 5000\ndata: t}<eui;/b/HW\n\nevent: deleted\nretry: 368\ndata: C:AW\n\nevent: deleted\nid: 4b85\nretry: 3775\ndata: 4n8^'n4_\\F\n\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "signals.create/valid/3",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: created\nretry: 5000\ndata: +^\n\nevent: deleted\ndata: y-.r\n\nevent: deleted\nid: 5646\nretry: 3735\ndata: &\n\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "signals.create/valid/4",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: created\ndata: @&hg#\n\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "signals.create/valid/5",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: deleted\nid: 4c19\ndata: .9>K^b\n\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "signals.create/valid/6",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: deleted\nid: fd55\ndata: c~\n\nevent: deleted\ndata: 5;\"x8]Ql#p\n\nevent: created\nid: 3c35\ndata: }cQFhN5w%\n\nevent: created\ndata: A%=\n\nevent: deleted\nretry: 5000\ndata: FN@\n\nevent: created\nretry: 100\ndata: S /\n\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "signals.create/valid/7",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: created\nid: ba4f\nretry: 4859\ndata: _PI,Q?`G{H\n\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "signals.create/valid/8",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: deleted\nid: f3cb\ndata: h6z-7U\n\nevent: deleted\ndata: ]+2NWz\n\nevent: created\nretry: 2790\ndata: Bf5;:D}H,c\n\nevent: deleted\nid: d733\ndata: lYt>,Q\n\nevent: created\ndata: 'E>RL$zx}}3\n\n"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "signals.create/valid/9",
+            "document": "modern",
+            "operationId": "signals.create",
+            "request": {
+                "method": "POST",
+                "target": "/signals",
+                "headers": {
+                    "Content-Type": [
+                        "text/event-stream"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "event: deleted\nid: 2ecf\ndata:  P4^L})hy\n\n"
                 }
             },
             "expect": {
