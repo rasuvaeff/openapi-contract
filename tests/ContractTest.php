@@ -2498,4 +2498,45 @@ final class ContractTest
             Assert::same($matched->operation->key, 'direct');
         }
     }
+
+    /** @param array<string, mixed> $schemas */
+    #[DataProvider('nullableComponentProvider')]
+    public function acceptsNullWhereverANullableComponentIsUsed(array $schemas, string $body, string $wrong): void
+    {
+        $content = ['content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Body']]]];
+        $operation = ['requestBody' => $content, 'responses' => ['200' => $content]];
+        $contract = Contract::fromArray(['openapi' => '3.0.3', 'components' => ['schemas' => $schemas], 'paths' => [
+            '/a' => ['post' => $operation],
+            '/b' => ['post' => $operation],
+        ]]);
+        $headers = ['Content-Type' => 'application/json'];
+
+        foreach (['/a', '/b'] as $path) {
+            Assert::true($contract->validateRequest(new ServerRequest('POST', $path, $headers, $body))->isValid());
+            Assert::true($contract->validateResponse('POST ' . $path, new Response(200, $headers, $body))->isValid());
+            Assert::false($contract->validateRequest(new ServerRequest('POST', $path, $headers, $wrong))->isValid());
+            Assert::false($contract->validateResponse('POST ' . $path, new Response(200, $headers, $wrong))->isValid());
+        }
+    }
+
+    public static function nullableComponentProvider(): iterable
+    {
+        $version = ['$ref' => '#/components/schemas/Version'];
+        $list = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['v' => $version]]];
+        yield 'a shared scalar' => [
+            ['Version' => ['type' => 'string', 'nullable' => true], 'Body' => ['type' => 'object', 'properties' => ['first' => $list, 'second' => $list]]],
+            '{"first":[{"v":null}],"second":[{"v":null},{"v":"x"}]}',
+            '{"second":[{"v":1}]}',
+        ];
+        yield 'a recursive object' => [
+            ['Body' => ['type' => 'object', 'nullable' => true, 'properties' => ['next' => ['$ref' => '#/components/schemas/Body']]]],
+            '{"next":{"next":null}}',
+            '{"next":{"next":1}}',
+        ];
+        yield 'a component that is not nullable' => [
+            ['Version' => ['type' => 'string'], 'Body' => ['type' => 'object', 'properties' => ['first' => $list, 'second' => $list]]],
+            '{"second":[{"v":"x"}]}',
+            '{"second":[{"v":null}]}',
+        ];
+    }
 }
