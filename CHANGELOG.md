@@ -5,10 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.21.1 — 2026-12-29
 
 - **Fixed.** `null` was refused for a `nullable: true` component of an OpenAPI
-  3.0 document. It happened where the component is used more than once and
+  3.0 document (#215). It happened where the component is used more than once and
   sits inside a nested schema (an object in a list, for example), and where a
   recursive schema is `nullable`: the reference kept the `type` of the
   component without its `nullable`. Requests and responses were both affected.
