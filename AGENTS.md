@@ -123,7 +123,8 @@ make release-check
 - **A deferred reference may not sit where the wire decoders read maps.**
   The resolver defers a shared component to `$defs` only at
   `SHARED_DEFER_DEPTH` (three array levels below the Schema Object root) or
-  deeper, and a deferred node carries only `type` and `format`. The form and
+  deeper, and a deferred node carries only `type` (with its
+  `nullable`) and `format`. The form and
   multipart decoders and the parameter codec read `properties`/`items` maps
   off the root and its direct members — depths 1 and 2 — so widening what
   they read, or moving the deferral horizon up, has to happen in the same

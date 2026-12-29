@@ -199,6 +199,28 @@ final class JsonPointerResolverTest
     }
 
     /**
+     * `nullable` is half of what OAS 3.0 says with `type`: without it the
+     * node refused the `null` its def accepts.
+     */
+    public function carriesNullableOnADeferredSharedComponent(): void
+    {
+        $resolver = new JsonPointerResolver(document: ['components' => ['schemas' => [
+            'Version' => ['type' => 'string', 'nullable' => true],
+            'Upload' => ['type' => 'object', 'properties' => [
+                'first' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Version']],
+                'second' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Version']],
+            ]],
+        ]]]);
+
+        $resolved = $resolver->resolve(['$ref' => '#/components/schemas/Upload'], inSchema: true);
+
+        Assert::same(
+            $resolved['properties']['second']['items'],
+            ['$ref' => '#/$defs/components.schemas.Version', 'type' => 'string', 'nullable' => true],
+        );
+    }
+
+    /**
      * A second use above the decoder horizon is not resolved again: the
      * first resolution is reused as the inline it produced. The budget here
      * admits the walk with the reuse and refuses the same walk with a full

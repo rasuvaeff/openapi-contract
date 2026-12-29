@@ -207,7 +207,7 @@ members of every reference cycle are kept as the schema's `$defs`, named
 after their JSON Pointer (`#/components/schemas/Node` becomes
 `components.schemas.Node`, a member of another file `a.json:Node`), and the
 reference back to one is a local `{$ref: '#/$defs/…'}` carrying the
-target's `type` and `format`; the schema the cycle starts from is inlined
+target's `type` (with `nullable` in OAS 3.0) and `format`; the schema the cycle starts from is inlined
 where it is first met and kept as a def as well. A `$ref` branch of a
 `oneOf`/`anyOf` that declares a `discriminator` is kept as the same local
 `$ref`, whatever its depth, so the branch keeps the component's name for
@@ -225,7 +225,7 @@ values, `items`, `additionalProperties` of the schema and of its direct
 properties) becomes the same local `{$ref: '#/$defs/…'}`, with the
 definitions it reaches riding along so the references resolve. Uses the
 decoders read maps off stay inlined, because a deferred node carries only
-`type` and `format`. Stripe's published `spec3.json` (8 MB, OAS 3.0, a
+`type`, `nullable` and `format`. Stripe's published `spec3.json` (8 MB, OAS 3.0, a
 handful of large schemas reached from hundreds of others) loads this way
 with the default limits: a definition is compiled once for all the schemas
 that carry it, and the 612 operations take about 9 seconds and 350 MiB

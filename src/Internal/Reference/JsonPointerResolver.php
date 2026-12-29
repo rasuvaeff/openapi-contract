@@ -81,14 +81,16 @@ final class JsonPointerResolver
      * The keywords a deferred reference carries beside its `$ref`, read off
      * the top of the node by the wire decoders: `ParameterKind` comes from
      * `type`, and a multipart part's default content type from `format`.
-     * Both are scalars, both are the target's own, and a deferring reference
+     * `nullable` belongs to `type`: OAS 3.0 reads the two as one assertion,
+     * and `type` alone beside the `$ref` refuses the `null` the def accepts.
+     * All are scalars, all are the target's own, and a deferring reference
      * conjoins with the def it names — so carrying them asserts nothing the
      * def does not already assert. Maps (`properties`, `items`) stay out:
      * they are what the deferral exists not to copy.
      *
      * @var array<string, null>
      */
-    private const array DEFERRED_SHAPE_KEYWORDS = ['type' => null, 'format' => null];
+    private const array DEFERRED_SHAPE_KEYWORDS = ['type' => null, 'nullable' => null, 'format' => null];
 
     /**
      * How deep inside a Schema Object a `$ref` must sit before a component
