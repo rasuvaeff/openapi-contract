@@ -71,7 +71,7 @@ final readonly class QueryStringParameter
         }
         /** @var mixed $declaration */
         foreach ($encoding as $property => $declaration) {
-            if (is_array($declaration) && ($declaration['style'] ?? 'form') !== 'form') {
+            if (is_array($declaration) && !in_array($declaration['style'] ?? 'form', ['form', 'deepObject'], strict: true)) {
                 throw new UnsupportedSerialization(sprintf('Querystring parameter "%s" uses an unsupported encoding style for "%s"', $name, (string) $property));
             }
         }

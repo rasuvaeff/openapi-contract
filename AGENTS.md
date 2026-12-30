@@ -138,6 +138,15 @@ make release-check
   left to match. No wire decoder reads a `oneOf`/`anyOf` member, so the
   decoder-horizon rule above is not crossed; if one ever does, it has to
   follow the reference.
+- **`deepObject` is the exception to both rules above, because it follows
+  references.** `DeepObjectDecoder` reads brackets into a tree the way PHP
+  does and types the leaves through `SchemaBranches`, which looks a member up
+  through `$ref` (in the `$defs` of the *root* schema: the form body's, not
+  the property's), `allOf`, `anyOf` and `oneOf` at any depth. `SchemaBranches`
+  answers which types to try, never whether a value is valid: a branch that
+  says nothing is skipped, and the backend judges the decoded value. Leaves of
+  alternatives are typed together, so branches that differ only in a member's
+  type (`{a: string}` against `{a: integer}`) read `5` as the integer.
 - **Body schema violations are one per leaf, bounded.**
   `SchemaValidator::failures()` flattens the backend's error tree to
   `SchemaFailure` leaves (path, keyword, the one assertion as `expected`),

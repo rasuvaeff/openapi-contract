@@ -293,6 +293,14 @@ API reference:
   (`-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?`, anchored): `.5`, `5.`,
   ` 5`, `5\n`, `+5`, `0x1A` stay strings and fail the schema; an integer past
   PHP's range is a float of the same magnitude, not a saturated int.
+- `style: deepObject` (query parameter, `encoding` of an urlencoded property)
+  is read as PHP reads brackets: `f[a][b]=1` nests, `f[]=x`/`f[0]=x` is a list
+  (indices with a gap, or a schema admitting an object and no list → object),
+  `f=5` is the value itself. Leaves are typed through `$ref`/`allOf`/`anyOf`/
+  `oneOf`; with several types the narrower wins (`5` → integer). A leaf given
+  twice → `request.parameter.duplicate`; value and container at once, malformed
+  brackets, >64 levels → `request.parameter.serialization` (in a form body all
+  of them → `request.body.decode`). Not supported in `multipart/form-data`.
 - `Contract::validateExchange(Request, Response): ValidationResult` — both
   sides: request violations plus response status selection, response
   headers (required presence, `simple`-style value decoding and schema in

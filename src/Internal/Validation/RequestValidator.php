@@ -50,6 +50,8 @@ final readonly class RequestValidator
 
     private FormUrlencodedBodyDecoder $forms;
 
+    private DeepObjectDecoder $deepObjects;
+
     private MultipartBodyDecoder $multipart;
 
     private SequentialBodyDecoder $sequences;
@@ -69,6 +71,7 @@ final readonly class RequestValidator
         $this->rawCookieParameters = new ParameterCodec(percentEncoded: false, pairSeparator: ';');
         $this->values = new SchemaValueDecoder();
         $this->forms = new FormUrlencodedBodyDecoder();
+        $this->deepObjects = new DeepObjectDecoder();
         $this->multipart = new MultipartBodyDecoder(schemas: $this->schemas);
         $this->sequences = new SequentialBodyDecoder();
     }
@@ -103,15 +106,17 @@ final readonly class RequestValidator
 
             try {
                 /** @var mixed $value */
-                $value = $parameter['in'] === 'querystring'
-                    ? $this->queryStringValue($parameter, $wire)
-                    : $this->values->coerce($this->codecFor($parameter)->parse(
+                $value = match (true) {
+                    $parameter['in'] === 'querystring' => $this->queryStringValue($parameter, $wire),
+                    $parameter['style'] === 'deepObject' => $this->deepObjects->decode($parameter['name'], $wire, $parameter['schema'], $parameter['schema']),
+                    default => $this->values->coerce($this->codecFor($parameter)->parse(
                         name: $parameter['name'],
                         wire: $wire,
                         style: $this->style($parameter['style']),
                         explode: $parameter['explode'],
                         kind: $this->kind($parameter['schema']),
-                    ), $parameter['schema']);
+                    ), $parameter['schema']),
+                };
                 if (!$this->schemas->isValid($value, $parameter['schema'], $dialect)) {
                     $violations[] = new Violation(
                         code: 'request.parameter.schema',
@@ -266,13 +271,11 @@ final readonly class RequestValidator
             return null;
         }
         if ($parameter['style'] === 'deepObject') {
-            return $this->filterPairs($query, static fn(string $key): bool => str_starts_with($key, $parameter['name'] . '['));
+            return $this->filterPairs($query, static fn(string $key): bool => DeepObjectDecoder::claims($parameter['name'], $key));
         }
         if ($parameter['explode'] && $this->kind($parameter['schema']) === ParameterKind::Object) {
             if (($parameter['schema']['additionalProperties'] ?? true) !== false) {
-                $foreign = $this->siblingNames($matched, $parameter);
-
-                return $this->filterPairs($query, static fn(string $key): bool => !in_array($key, $foreign, strict: true));
+                return $this->filterPairs($query, fn(string $key): bool => !$this->isSiblings($key, $matched, $parameter));
             }
 
             $properties = $this->propertyNames($parameter['schema']);
@@ -302,9 +305,7 @@ final readonly class RequestValidator
         }
         if ($parameter['explode'] && $this->kind($parameter['schema']) === ParameterKind::Object) {
             if (($parameter['schema']['additionalProperties'] ?? true) !== false) {
-                $foreign = $this->siblingNames($matched, $parameter);
-
-                return $this->filterPairs($wire, static fn(string $key): bool => !in_array($key, $foreign, strict: true), ';', $parameter['style'] !== 'cookie');
+                return $this->filterPairs($wire, fn(string $key): bool => !$this->isSiblings($key, $matched, $parameter), ';', $parameter['style'] !== 'cookie');
             }
 
             $properties = $this->propertyNames($parameter['schema']);
@@ -316,24 +317,25 @@ final readonly class RequestValidator
     }
 
     /**
-     * The names another parameter in the same location declares. An open
+     * Whether another parameter in the same location declares the pair. An open
      * object cannot tell an undeclared pair from a stray one — that ambiguity
      * is the style's, not ours — but a pair that a sibling parameter declares
      * is certainly not part of this object.
      *
      * @param CompiledParameter $parameter
-     * @return list<string>
      */
-    private function siblingNames(MatchedOperation $matched, array $parameter): array
+    private function isSiblings(string $key, MatchedOperation $matched, array $parameter): bool
     {
-        $names = [];
         foreach ($matched->operation->parameters as $sibling) {
-            if ($sibling['in'] === $parameter['in'] && $sibling['name'] !== $parameter['name']) {
-                $names[] = $sibling['name'];
+            if ($sibling['in'] !== $parameter['in'] || $sibling['name'] === $parameter['name']) {
+                continue;
+            }
+            if ($sibling['style'] === 'deepObject' ? DeepObjectDecoder::claims($sibling['name'], $key) : $sibling['name'] === $key) {
+                return true;
             }
         }
 
-        return $names;
+        return false;
     }
 
     /**
@@ -532,7 +534,6 @@ final readonly class RequestValidator
             'form', 'cookie' => ParameterStyle::Form,
             'spaceDelimited' => ParameterStyle::SpaceDelimited,
             'pipeDelimited' => ParameterStyle::PipeDelimited,
-            'deepObject' => ParameterStyle::DeepObject,
             default => throw new \LogicException(sprintf('Unsupported compiled parameter style "%s"', $style)),
         };
     }

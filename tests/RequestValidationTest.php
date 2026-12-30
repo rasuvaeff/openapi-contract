@@ -1656,7 +1656,7 @@ final class RequestValidationTest
         yield 'an unsupported encoding style fails closed' => [
             [
                 'schema' => ['type' => 'object', 'properties' => ['doc' => ['type' => 'string']]],
-                'encoding' => ['doc' => ['style' => 'deepObject']],
+                'encoding' => ['doc' => ['style' => 'pipeDelimited']],
             ],
             'doc=x',
             'request.body.decode',

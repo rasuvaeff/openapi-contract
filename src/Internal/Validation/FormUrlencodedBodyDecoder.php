@@ -17,6 +17,7 @@ final readonly class FormUrlencodedBodyDecoder
     public function __construct(
         private ParameterCodec $parameters = new ParameterCodec(),
         private SchemaValueDecoder $values = new SchemaValueDecoder(),
+        private DeepObjectDecoder $deepObjects = new DeepObjectDecoder(),
     ) {}
 
     /**
@@ -37,15 +38,16 @@ final readonly class FormUrlencodedBodyDecoder
         foreach ($properties as $name => $property) {
             $configuration = $this->encoding($encoding[$name] ?? null, $name);
             $explode = $configuration['explode'];
+            $deep = $configuration['style'] === 'deepObject';
             $kind = $this->values->kind($property);
             $names = [$name];
-            if ($configuration['contentType'] === null && $kind === ParameterKind::Object && $explode) {
+            if (!$deep && $configuration['contentType'] === null && $kind === ParameterKind::Object && $explode) {
                 $names = array_keys($this->values->properties($property));
             }
             $selected = [];
             $values = [];
             foreach ($pairs as $index => $pair) {
-                if (in_array($pair['name'], $names, strict: true)) {
+                if ($deep ? DeepObjectDecoder::claims($name, $pair['name']) : in_array($pair['name'], $names, strict: true)) {
                     $selected[] = $pair['wire'];
                     $values[] = $pair['value'];
                     $consumed[$index] = true;
@@ -61,6 +63,11 @@ final readonly class FormUrlencodedBodyDecoder
             }
 
             try {
+                if ($deep) {
+                    $result[$name] = $this->deepObjects->decode($name, implode('&', $selected), $property, $schema);
+
+                    continue;
+                }
                 $parsed = $this->parameters->parse(
                     name: $name,
                     wire: implode('&', $selected),
@@ -159,18 +166,24 @@ final readonly class FormUrlencodedBodyDecoder
         }
     }
 
-    /** @return array{explode: bool, contentType: ?string} */
+    /**
+     * `contentType` describes a property that travels as a document, and the
+     * specification has it ignored where a `style` is spelled out. Only
+     * `deepObject` is read so: under `style: form` it has always won here.
+     *
+     * @return array{style: 'form'|'deepObject', explode: bool, contentType: ?string}
+     */
     private function encoding(mixed $value, string $name): array
     {
         if ($value === null) {
-            return ['explode' => true, 'contentType' => null];
+            return ['style' => 'form', 'explode' => true, 'contentType' => null];
         }
         if (!is_array($value) || array_is_list($value)) {
             throw new BodyDecodingFailed(sprintf('Encoding for form property "%s" must be an object', $name));
         }
         /** @var mixed $style */
         $style = $value['style'] ?? 'form';
-        if ($style !== 'form') {
+        if ($style !== 'form' && $style !== 'deepObject') {
             throw new BodyDecodingFailed(sprintf('Encoding style "%s" is not supported for form property "%s"', is_string($style) ? $style : get_debug_type($style), $name));
         }
         /** @var mixed $explode */
@@ -184,6 +197,10 @@ final readonly class FormUrlencodedBodyDecoder
             throw new BodyDecodingFailed(sprintf('Encoding contentType for form property "%s" must be a non-empty string', $name));
         }
 
-        return ['explode' => $explode, 'contentType' => is_string($contentTypeValue) ? $contentTypeValue : null];
+        return [
+            'style' => $style,
+            'explode' => $explode,
+            'contentType' => is_string($contentTypeValue) && $style === 'form' ? $contentTypeValue : null,
+        ];
     }
 }

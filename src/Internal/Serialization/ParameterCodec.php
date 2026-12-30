@@ -74,10 +74,6 @@ final readonly class ParameterCodec
         ParameterStyle $style,
         bool $explode,
     ): string {
-        if ($style === ParameterStyle::DeepObject) {
-            return $this->queryObject($name, $this->asObject($value));
-        }
-
         return match ($style) {
             ParameterStyle::Simple => $this->simple($value, $explode, ','),
             ParameterStyle::Label => '.' . $this->simple($value, $explode, $explode ? '.' : ','),
@@ -85,7 +81,6 @@ final readonly class ParameterCodec
             ParameterStyle::Form => $this->form($name, $value, $explode),
             ParameterStyle::SpaceDelimited => $this->delimitedQuery($name, $this->asList($value), ' ', '%20'),
             ParameterStyle::PipeDelimited => $this->delimitedQuery($name, $this->asList($value), '|', '|'),
-            ParameterStyle::DeepObject => throw new \LogicException('Deep object is handled above'),
         };
     }
 
@@ -116,7 +111,6 @@ final readonly class ParameterCodec
             ParameterStyle::Form => $this->parseForm($name, $wire, $explode, $kind),
             ParameterStyle::SpaceDelimited => $this->parseDelimitedQuery($name, $wire, self::SPACE_DELIMITERS, $kind),
             ParameterStyle::PipeDelimited => $this->parseDelimitedQuery($name, $wire, self::PIPE_DELIMITERS, $kind),
-            ParameterStyle::DeepObject => $this->parseDeepObject($name, $wire),
         };
     }
 
@@ -210,16 +204,6 @@ final readonly class ParameterCodec
         }
 
         return $this->pair($name, implode($wireDelimiter, array_map($this->encode(...), $value)), encoded: true);
-    }
-
-    /** @param array<string, string> $value */
-    private function queryObject(string $name, array $value): string
-    {
-        return implode('&', array_map(
-            fn(string $key, string $item): string => $this->pair($name . '[' . $key . ']', $item),
-            array_keys($value),
-            array_values($value),
-        ));
     }
 
     private function pair(
@@ -401,23 +385,6 @@ final readonly class ParameterCodec
         $value = str_replace($delimiters, $canonical, $value);
 
         return $this->decodeList(explode($canonical, $value));
-    }
-
-    /** @return array<string, string> */
-    private function parseDeepObject(string $name, string $wire): array
-    {
-        /** @var array<string, string> $result */
-        $result = [];
-        foreach (explode('&', $wire) as $part) {
-            [$key, $value] = $this->namedPair($part);
-            $prefix = $this->encode($name) . '%5B';
-            if (!str_starts_with($key, $prefix) || !str_ends_with($key, '%5D')) {
-                throw new \InvalidArgumentException('Invalid deepObject parameter');
-            }
-            $result[$this->decode(substr($key, strlen($prefix), -3))] = $this->decode($value);
-        }
-
-        return $result;
     }
 
     /**

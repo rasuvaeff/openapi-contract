@@ -475,9 +475,10 @@ final class JsonPointerResolver
      * `properties` are not, because unresolved they would bring the
      * document's own `$ref`s into a compiled schema. Nothing is lost by
      * that: a deferred node only ever sits below the members the decoders
-     * read maps off — a `deepObject` has one level of members, a form or
-     * multipart body one level of parts — while the backend, which follows
-     * the reference, judges the whole value.
+     * read maps off — a form or multipart body has one level of parts —
+     * while the backend, which follows the reference, judges the whole
+     * value. A `deepObject` is read deeper, and its decoder follows the
+     * reference too.
      */
     private function defer(string $reference, string $targetFile, string $fragment, string $file): DeferredReference
     {
