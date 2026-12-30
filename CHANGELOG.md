@@ -5,12 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.22.0 — 2026-12-30
 
 - **Added.** `encoding: {style: deepObject}` of an
   `application/x-www-form-urlencoded` property, in request bodies and in a
   `querystring` parameter of OpenAPI 3.2. Every request with such a body used to
-  be `request.body.decode`, and such a `querystring` was refused at load.
+  be `request.body.decode`, and such a `querystring` was refused at load (#217).
 - **Added.** `style: deepObject` for lists (`f[]=x`, `f[0]=x`), nested objects
   (`f[a][b]=x`) and unions of a value and an object (`f=5` or `f[gte]=5`), read
   the way PHP reads brackets. OpenAPI leaves these undefined.
