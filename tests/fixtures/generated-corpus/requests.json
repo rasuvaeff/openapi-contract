@@ -2217,6 +2217,91 @@
                             "204": []
                         }
                     }
+                },
+                "/parties": {
+                    "post": {
+                        "operationId": "parties.create",
+                        "requestBody": {
+                            "required": true,
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "required": [
+                                            "contact",
+                                            "role"
+                                        ],
+                                        "properties": {
+                                            "contact": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "email": {
+                                                        "type": "string",
+                                                        "maxLength": 5
+                                                    },
+                                                    "phone": {
+                                                        "type": "string",
+                                                        "maxLength": 5
+                                                    }
+                                                },
+                                                "additionalProperties": false,
+                                                "anyOf": [
+                                                    {
+                                                        "required": [
+                                                            "email"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "required": [
+                                                            "phone"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "role": {
+                                                "oneOf": [
+                                                    {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "login"
+                                                        ],
+                                                        "properties": {
+                                                            "login": {
+                                                                "type": "string",
+                                                                "maxLength": 5
+                                                            },
+                                                            "id": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "slug"
+                                                        ],
+                                                        "properties": {
+                                                            "slug": {
+                                                                "type": "string",
+                                                                "maxLength": 5
+                                                            },
+                                                            "login": {
+                                                                "type": "string",
+                                                                "maxLength": 5
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {
+                            "204": []
+                        }
+                    }
                 }
             },
             "components": {
@@ -2324,6 +2409,64 @@
         "legacy": {
             "openapi": "3.0.3",
             "paths": {
+                "/notes": {
+                    "put": {
+                        "operationId": "notes.put",
+                        "requestBody": {
+                            "required": true,
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "required": [
+                                            "owner",
+                                            "note"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "owner": {
+                                                "nullable": true,
+                                                "anyOf": [
+                                                    {
+                                                        "type": "string",
+                                                        "maxLength": 4
+                                                    },
+                                                    {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "id"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            "note": {
+                                                "oneOf": [
+                                                    {
+                                                        "type": "string",
+                                                        "nullable": true,
+                                                        "maxLength": 4
+                                                    },
+                                                    {
+                                                        "type": "integer",
+                                                        "nullable": true
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
                 "/search/{scope}": {
                     "get": {
                         "operationId": "search.get",
@@ -16369,6 +16512,450 @@
             }
         },
         {
+            "name": "notes.put/additional-properties/1",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":{\"id\":-988},\"note\":\"<\",\"__openapi_extra_property__\":true}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "notes.put/additional-properties/2",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":\"Z\",\"note\":0,\"__openapi_extra_property__\":true}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "notes.put/additional-properties/3",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":\"\\u85e8p\",\"note\":268,\"__openapi_extra_property__\":true}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "notes.put/json-syntax/1",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "notes.put/json-syntax/2",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "notes.put/json-syntax/3",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "notes.put/media-type/1",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":{\"id\":-988},\"note\":\"<\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "notes.put/media-type/2",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":\"Z\",\"note\":0}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "notes.put/media-type/3",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":\"\\u85e8p\",\"note\":268}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "notes.put/valid/1",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":{\"id\":-988},\"note\":\"<\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "notes.put/valid/10",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":{\"id\":-1},\"note\":-1}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "notes.put/valid/2",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":\"Z\",\"note\":0}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "notes.put/valid/3",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":\"\\u85e8p\",\"note\":268}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "notes.put/valid/4",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":\"e\",\"note\":\"\\u014d%\\u9627\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "notes.put/valid/5",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":{\"id\":819},\"note\":-1}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "notes.put/valid/6",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":\"8\\u8b2f\\u020c\",\"note\":-355}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "notes.put/valid/7",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":{\"id\":696},\"note\":-675}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "notes.put/valid/8",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":{\"id\":596},\"note\":\"}\\ud9ce\\uded1\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "notes.put/valid/9",
+            "document": "legacy",
+            "operationId": "notes.put",
+            "request": {
+                "method": "PUT",
+                "target": "/notes",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"owner\":\"\\u2df6\\udbaa\\udcff\\udb59\\udea1K\",\"note\":\"\\udba7\\ude8f2(v\"}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
             "name": "nullableObjects.create/json-syntax/1",
             "document": "zoo",
             "operationId": "nullableObjects.create",
@@ -18312,6 +18899,450 @@
                 "target": "/pages?v=v1&code=nzw",
                 "headers": [],
                 "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "parties.create/body-type/1",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":\"not-a-object\",\"role\":{\"login\":\"<OT\\u010b\",\"id\":309}}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "contact"
+                }
+            }
+        },
+        {
+            "name": "parties.create/body-type/2",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":\"not-a-object\",\"role\":{\"login\":\" \\u014aS\"}}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "contact"
+                }
+            }
+        },
+        {
+            "name": "parties.create/body-type/3",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":\"not-a-object\",\"role\":{\"slug\":\" \\udbb8\\udda9\\ud97d\\udd3e%\"}}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "contact"
+                }
+            }
+        },
+        {
+            "name": "parties.create/json-syntax/1",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "parties.create/json-syntax/2",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "parties.create/json-syntax/3",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"malformed\":"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "json-syntax",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "parties.create/media-type/1",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"email\":\"ZX\",\"phone\":\"\"},\"role\":{\"login\":\"<OT\\u010b\",\"id\":309}}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "parties.create/media-type/2",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"email\":\"Z\\ud894\\udc61C)\",\"phone\":\"\\ud961\\udc6e\\u0111'X\\/\"},\"role\":{\"login\":\" \\u014aS\"}}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "parties.create/media-type/3",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-openapi-misuse"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"email\":\"\\u85e8\"},\"role\":{\"slug\":\" \\udbb8\\udda9\\ud97d\\udd3e%\"}}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "media-type",
+                    "location": "body",
+                    "name": "body"
+                }
+            }
+        },
+        {
+            "name": "parties.create/valid/1",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"email\":\"ZX\",\"phone\":\"\"},\"role\":{\"login\":\"<OT\\u010b\",\"id\":309}}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "parties.create/valid/10",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"email\":\"C\",\"phone\":\"\\/\\u01459\\u01c8\"},\"role\":{\"login\":\"a\\n\"}}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "parties.create/valid/2",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"email\":\"Z\\ud894\\udc61C)\",\"phone\":\"\\ud961\\udc6e\\u0111'X\\/\"},\"role\":{\"login\":\" \\u014aS\"}}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "parties.create/valid/3",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"email\":\"\\u85e8\"},\"role\":{\"slug\":\" \\udbb8\\udda9\\ud97d\\udd3e%\"}}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "parties.create/valid/4",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"email\":\"e\"},\"role\":{\"slug\":\"\"}}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "parties.create/valid/5",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"phone\":\"\"},\"role\":{\"slug\":\"\"}}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "parties.create/valid/6",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"email\":\"8\\u8b2f\\u020c\"},\"role\":{\"slug\":\"\\udb5e\\udc4cI{\"}}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "parties.create/valid/7",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"phone\":\"\\ud8c3\\ude11\\ud974\\udea8 \\u01bd<\"},\"role\":{\"login\":\"e\\u0301\",\"id\":-47}}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "parties.create/valid/8",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"phone\":\"P\\uad03nM\\u2ead\"},\"role\":{\"slug\":\"\"}}"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "parties.create/valid/9",
+            "document": "zoo",
+            "operationId": "parties.create",
+            "request": {
+                "method": "POST",
+                "target": "/parties",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"contact\":{\"email\":\"\",\"phone\":\"\\ufce6S\"},\"role\":{\"login\":\"5\\u0308\\udba7\\ude8f\",\"id\":620}}"
+                }
             },
             "expect": {
                 "valid": true
