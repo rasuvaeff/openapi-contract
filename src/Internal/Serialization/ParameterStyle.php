@@ -15,5 +15,4 @@ enum ParameterStyle
     case Form;
     case SpaceDelimited;
     case PipeDelimited;
-    case DeepObject;
 }

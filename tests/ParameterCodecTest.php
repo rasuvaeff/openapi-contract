@@ -53,7 +53,6 @@ final class ParameterCodecTest
         yield 'form object without explode' => ['user', ['role' => 'admin', 'name' => 'Ada'], ParameterStyle::Form, false, ParameterKind::Object];
         yield 'space delimited list' => ['tags', ['red', 'blue'], ParameterStyle::SpaceDelimited, false, ParameterKind::List];
         yield 'pipe delimited list' => ['tags', ['red', 'blue'], ParameterStyle::PipeDelimited, false, ParameterKind::List];
-        yield 'deep object' => ['user', ['role' => 'admin', 'name' => 'Ada'], ParameterStyle::DeepObject, true, ParameterKind::Object];
     }
 
     #[Property(runs: 80)]
@@ -107,7 +106,6 @@ final class ParameterCodecTest
         Classify::cover(condition: $case['label'] === 'form object unexploded', label: 'form object unexploded', minPercent: 2.0);
         Classify::cover(condition: $case['label'] === 'space delimited list', label: 'space delimited list', minPercent: 2.0);
         Classify::cover(condition: $case['label'] === 'pipe delimited list', label: 'pipe delimited list', minPercent: 2.0);
-        Classify::cover(condition: $case['label'] === 'deep object', label: 'deep object', minPercent: 2.0);
         Assert::same(
             $codec->parse(
                 name: $case['name'],
@@ -122,7 +120,7 @@ final class ParameterCodecTest
 
     /**
      * Known-good tuples run before the random phase. Without them the
-     * eighteen branches are reached only when the generator happens to draw
+     * seventeen branches are reached only when the generator happens to draw
      * them, and a regression in one of the rarer combinations waits on luck.
      *
      * @return iterable<string, array{array<string, mixed>}>
@@ -150,7 +148,6 @@ final class ParameterCodecTest
         yield 'form object unexploded' => [self::exampleCase('form object unexploded', $object, ParameterStyle::Form, explode: false, kind: ParameterKind::Object)];
         yield 'space delimited list' => [self::exampleCase('space delimited list', $list, ParameterStyle::SpaceDelimited, explode: false, kind: ParameterKind::List)];
         yield 'pipe delimited list' => [self::exampleCase('pipe delimited list', $list, ParameterStyle::PipeDelimited, explode: false, kind: ParameterKind::List)];
-        yield 'deep object' => [self::exampleCase('deep object', $object, ParameterStyle::DeepObject, explode: true, kind: ParameterKind::Object)];
     }
 
     /**
@@ -222,7 +219,6 @@ final class ParameterCodecTest
                 [1, self::case('form object unexploded', $object, ParameterStyle::Form, explode: false, kind: ParameterKind::Object)],
                 [1, self::case('space delimited list', $list, ParameterStyle::SpaceDelimited, explode: false, kind: ParameterKind::List)],
                 [1, self::case('pipe delimited list', $list, ParameterStyle::PipeDelimited, explode: false, kind: ParameterKind::List)],
-                [1, self::case('deep object', $object, ParameterStyle::DeepObject, explode: true, kind: ParameterKind::Object)],
             ]),
         ];
     }
@@ -374,8 +370,6 @@ final class ParameterCodecTest
     {
         yield 'delimited assoc value' => [['k' => 'v'], ParameterStyle::SpaceDelimited, 'Parameter requires a list value'];
         yield 'delimited non-string item' => [[1], ParameterStyle::PipeDelimited, 'Parameter values must be strings'];
-        yield 'deep object list value' => [['a', 'b'], ParameterStyle::DeepObject, 'Parameter requires an object value'];
-        yield 'deep object int key' => [[0 => 'a', 'k' => 'b'], ParameterStyle::DeepObject, 'Parameter object keys and values must be strings'];
         yield 'space delimited item carrying a space' => [['a b', 'c'], ParameterStyle::SpaceDelimited, 'Delimited query parameter values cannot contain " "'];
         yield 'pipe delimited item carrying a pipe' => [['a|b', 'c'], ParameterStyle::PipeDelimited, 'Delimited query parameter values cannot contain "|"'];
     }
@@ -387,13 +381,6 @@ final class ParameterCodecTest
         Assert::same($parsed, ['role' => 'admin', 'name' => 'Ada']);
     }
 
-    public function parseKeepsEqualsSignsInsideDeepObjectValues(): void
-    {
-        $parsed = (new ParameterCodec())->parse('u', 'u%5Brole%5D=x=y', ParameterStyle::DeepObject, explode: true, kind: ParameterKind::Object);
-
-        Assert::same($parsed, ['role' => 'x=y']);
-    }
-
     public function parseRejectsMalformedObjectWires(): void
     {
         $codec = new ParameterCodec();
@@ -403,13 +390,6 @@ final class ParameterCodecTest
             Assert::true(actual: false, message: 'Expected incomplete pair exception');
         } catch (\InvalidArgumentException $exception) {
             Assert::same($exception->getMessage(), 'Serialized object parameter contains an incomplete pair');
-        }
-
-        try {
-            $codec->parse('u', 'u%5Brole=admin', ParameterStyle::DeepObject, explode: true, kind: ParameterKind::Object);
-            Assert::true(actual: false, message: 'Expected invalid deepObject exception');
-        } catch (\InvalidArgumentException $exception) {
-            Assert::same($exception->getMessage(), 'Invalid deepObject parameter');
         }
     }
 

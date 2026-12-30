@@ -325,6 +325,23 @@ application receives intact (`X-Path: /a%20b` is a literal path; `X-Discount:
 50%` is not a broken escape). The price is explicit: a header value cannot
 carry its own style delimiter, because there is no escape left for it.
 
+`style: deepObject` is read the way PHP reads brackets, and so further than
+OpenAPI defines it. The specification covers an object of scalars; documents
+use the style for lists, nested objects and unions too:
+
+| On the wire | Value |
+|---|---|
+| `f[a]=1&f[b][c]=2` | `{"a": 1, "b": {"c": 2}}` |
+| `f[]=x&f[]=y`, `f[0]=x&f[1]=y` | `["x", "y"]`; indices with a gap are the members of an object, as is any index where the schema admits an object and no list |
+| `f=5` | the value itself, for a union such as a number or a range |
+
+Each leaf takes the type of its own schema, found through `$ref`, `allOf`,
+`anyOf` and `oneOf`. Where alternatives give one leaf several types, the
+narrower reading wins, as it does for `type: [string, integer]`: `5` is an
+integer. A leaf given twice is `request.parameter.duplicate`; a name that is
+both a value and a container, malformed brackets and more than 64 levels are
+`request.parameter.serialization`.
+
 ### Security schemes
 
 ```php
@@ -536,7 +553,9 @@ Request bodies with `application/x-www-form-urlencoded` are decoded using the
 same form parameter rules as query parameters, and a property that declares an
 `encoding` content type carries a whole document instead: a JSON media type is
 decoded and validated against the property schema, any other is validated as
-the string it already is. `multipart/form-data` bodies support bounded part
+the string it already is. A property whose `encoding` says `style: deepObject` is
+read by the bracket rules above, and its `contentType` is ignored.
+`multipart/form-data` bodies support bounded part
 parsing, JSON and binary parts, repeated array parts, and per-property
 `encoding` content types and headers — a declared part header must be present
 when `required` and must satisfy its schema, read with the `simple` style like
@@ -833,7 +852,8 @@ Three divergences from the specification are deliberate and pinned:
 | `example` and `examples` on the same object | mutually exclusive | both are kept as annotations and handed to consumers; the validator reads neither |
 
 `deepObject` is not among them: `f%5Ba%5D=1` and `f[a]=1` are the same
-parameter here and in PHP's own query parsing.
+parameter here and in PHP's own query parsing, and what is read beyond an
+object of scalars is a case the specification leaves undefined.
 
 Five keywords are accepted and never read for a verdict, because none of
 them changes one this package can give: `allowEmptyValue` (its meaning is

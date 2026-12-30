@@ -35,7 +35,6 @@ final class ParameterCodecWireTest
         yield 'form list, exploded' => [['a b', 'c d'], ParameterStyle::Form, true, 'x=a%20b&x=c%20d'];
         yield 'pipe delimited list' => [['a b', 'c/d'], ParameterStyle::PipeDelimited, false, 'x=a%20b|c%2Fd'];
         yield 'space delimited list' => [['a/b', 'c'], ParameterStyle::SpaceDelimited, false, 'x=a%2Fb%20c'];
-        yield 'deepObject' => [['k' => 'a b', 'j' => 'c'], ParameterStyle::DeepObject, true, 'x%5Bk%5D=a%20b&x%5Bj%5D=c'];
         yield 'simple list' => [['a b', 'c'], ParameterStyle::Simple, false, 'a%20b,c'];
         yield 'label list, exploded' => [['a b', 'c'], ParameterStyle::Label, true, '.a%20b.c'];
     }

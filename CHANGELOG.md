@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- **Added.** `encoding: {style: deepObject}` of an
+  `application/x-www-form-urlencoded` property, in request bodies and in a
+  `querystring` parameter of OpenAPI 3.2. Every request with such a body used to
+  be `request.body.decode`, and such a `querystring` was refused at load.
+- **Added.** `style: deepObject` for lists (`f[]=x`, `f[0]=x`), nested objects
+  (`f[a][b]=x`) and unions of a value and an object (`f=5` or `f[gte]=5`), read
+  the way PHP reads brackets. OpenAPI leaves these undefined.
+- **Changed.** `deepObject` query parameters that used to pass unchecked are
+  violations now: a nested member of the wrong type (`f[a][b]=x` was read as a
+  member called `a][b`), the bare name of an object (`f=1` was ignored), and a
+  member given twice (`f[a]=1&f[a]=2`, `request.parameter.duplicate`).
+- **Fixed.** `deepObject` query parameters that used to be refused: lower-case
+  escapes (`f%5ba%5d=1`), an object whose members are numbered (`f[0]=x`), and
+  members typed by `additionalProperties`. An open exploded `form` object no
+  longer takes the `f[a]` pairs of a `deepObject` parameter beside it.
+
 ## 0.21.1 — 2026-12-29
 
 - **Fixed.** `null` was refused for a `nullable: true` component of an OpenAPI

@@ -83,7 +83,7 @@ final class FormUrlencodedBodyDecoderTest
         ];
         yield 'an encoding that is a string' => ['n=1', $typed, ['n' => 'x'], [$failed, 'Encoding for form property "n" must be an object']];
         yield 'an encoding that is a list' => ['n=1', $typed, ['n' => ['x']], [$failed, 'Encoding for form property "n" must be an object']];
-        yield 'an encoding of another style' => ['n=1', $typed, ['n' => ['style' => 'deepObject']], [$failed, 'Encoding style "deepObject" is not supported for form property "n"']];
+        yield 'an encoding of another style' => ['n=1', $typed, ['n' => ['style' => 'pipeDelimited']], [$failed, 'Encoding style "pipeDelimited" is not supported for form property "n"']];
         yield 'an encoding whose style is not a string' => ['n=1', $typed, ['n' => ['style' => 5]], [$failed, 'Encoding style "int" is not supported for form property "n"']];
         yield 'an encoding with an explode that is not a boolean' => ['n=1', $typed, ['n' => ['explode' => 'no']], [$failed, 'Encoding explode for form property "n" must be a boolean']];
         yield 'an encoding with an empty content type' => ['n=1', $typed, ['n' => ['contentType' => '']], [$failed, 'Encoding contentType for form property "n" must be a non-empty string']];
