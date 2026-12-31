@@ -1,7 +1,7 @@
 {
     "version": 1,
     "recordedBy": "rasuvaeff/property-testing-openapi",
-    "contractVersionAtRecording": "v0.21.0",
+    "contractVersionAtRecording": "v0.22.0",
     "seeds": {
         "valid": 10,
         "invalid": 3
@@ -2042,6 +2042,181 @@
                             "204": []
                         }
                     }
+                },
+                "/charges": {
+                    "get": {
+                        "operationId": "charges.list",
+                        "parameters": [
+                            {
+                                "name": "expand",
+                                "in": "query",
+                                "style": "deepObject",
+                                "explode": true,
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "maxLength": 5
+                                    },
+                                    "maxItems": 3
+                                }
+                            },
+                            {
+                                "name": "created",
+                                "in": "query",
+                                "style": "deepObject",
+                                "explode": true,
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "gt": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "lte": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "integer",
+                                            "minimum": 0
+                                        }
+                                    ]
+                                }
+                            },
+                            {
+                                "name": "filter",
+                                "in": "query",
+                                "required": true,
+                                "style": "deepObject",
+                                "explode": true,
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "owner"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "owner": {
+                                            "type": "object",
+                                            "required": [
+                                                "id"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "id": {
+                                                    "type": [
+                                                        "integer",
+                                                        "string"
+                                                    ],
+                                                    "minimum": 1,
+                                                    "maxLength": 4
+                                                }
+                                            }
+                                        },
+                                        "flags": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "boolean"
+                                            },
+                                            "maxItems": 2
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "responses": {
+                            "204": []
+                        }
+                    },
+                    "post": {
+                        "operationId": "charges.create",
+                        "requestBody": {
+                            "required": true,
+                            "content": {
+                                "application/x-www-form-urlencoded": {
+                                    "schema": {
+                                        "type": "object",
+                                        "required": [
+                                            "amount",
+                                            "items"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "amount": {
+                                                "type": "integer",
+                                                "minimum": 1
+                                            },
+                                            "items": {
+                                                "type": "array",
+                                                "maxItems": 2,
+                                                "items": {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "price"
+                                                    ],
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                        "price": {
+                                                            "type": "string",
+                                                            "minLength": 1,
+                                                            "maxLength": 5
+                                                        },
+                                                        "quantity": {
+                                                            "type": "integer",
+                                                            "minimum": 1
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "metadata": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "string",
+                                                            "maxLength": 5
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            ""
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "origin": {
+                                                "$ref": "#/components/schemas/Node"
+                                            }
+                                        }
+                                    },
+                                    "encoding": {
+                                        "items": {
+                                            "style": "deepObject",
+                                            "explode": true
+                                        },
+                                        "metadata": {
+                                            "style": "deepObject",
+                                            "explode": true
+                                        },
+                                        "origin": {
+                                            "style": "deepObject",
+                                            "explode": true
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {
+                            "204": []
+                        }
+                    }
                 }
             },
             "components": {
@@ -2467,6 +2642,72 @@
                                 }
                             }
                         },
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
+                "/audits": {
+                    "get": {
+                        "operationId": "audits.get",
+                        "parameters": [
+                            {
+                                "name": "criteria",
+                                "in": "querystring",
+                                "required": true,
+                                "content": {
+                                    "application/x-www-form-urlencoded": {
+                                        "schema": {
+                                            "type": "object",
+                                            "required": [
+                                                "where"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "limit": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 100
+                                                },
+                                                "where": {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                        "ids": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "integer",
+                                                                "minimum": 1
+                                                            },
+                                                            "maxItems": 2
+                                                        },
+                                                        "actor": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "name"
+                                                            ],
+                                                            "additionalProperties": false,
+                                                            "properties": {
+                                                                "name": {
+                                                                    "type": "string",
+                                                                    "maxLength": 5
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "encoding": {
+                                            "where": {
+                                                "style": "deepObject",
+                                                "explode": true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        ],
                         "responses": {
                             "204": []
                         }
@@ -4050,6 +4291,260 @@
                     "encoding": "utf8",
                     "content": "{\"meta\":746,\"level\":3}"
                 }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "audits.get/boundary/1",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bids%5D%5B0%5D=724&limit=0",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "audits.get/boundary/2",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bids%5D%5B0%5D=40&where%5Bids%5D%5B1%5D=427&limit=0",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "audits.get/boundary/3",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?limit=0&where%5Bids%5D%5B0%5D=841&where%5Bids%5D%5B1%5D=357&where%5Bactor%5D%5Bname%5D=%7D%EF%87%AAa%7B",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "audits.get/type/1",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bids%5D%5B0%5D=724&limit=not-an-integer",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "audits.get/type/2",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bids%5D%5B0%5D=40&where%5Bids%5D%5B1%5D=427&limit=not-an-integer",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "audits.get/type/3",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?limit=not-an-integer&where%5Bids%5D%5B0%5D=841&where%5Bids%5D%5B1%5D=357&where%5Bactor%5D%5Bname%5D=%7D%EF%87%AAa%7B",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "querystring",
+                    "name": "limit"
+                }
+            }
+        },
+        {
+            "name": "audits.get/valid/1",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?limit=25&where%5Bids%5D%5B0%5D=492&where%5Bids%5D%5B1%5D=760",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "audits.get/valid/10",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?limit=1&where%5Bids%5D%5B0%5D=1000",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "audits.get/valid/2",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bactor%5D%5Bname%5D=%0A",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "audits.get/valid/3",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bids%5D%5B0%5D=1&where%5Bactor%5D%5Bname%5D=%7B",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "audits.get/valid/4",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bids%5D%5B0%5D=320&where%5Bids%5D%5B1%5D=483&where%5Bactor%5D%5Bname%5D=%CC%811",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "audits.get/valid/5",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?limit=68&where%5Bids%5D%5B0%5D=1&where%5Bactor%5D%5Bname%5D=%F1%B8%B6%B8E%E5%98%A5f",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "audits.get/valid/6",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bids%5D%5B0%5D=648",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "audits.get/valid/7",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?limit=22&where%5Bactor%5D%5Bname%5D=%F1%AD%8A%A8",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "audits.get/valid/8",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?limit=82&where%5Bids%5D%5B0%5D=817&where%5Bids%5D%5B1%5D=1&where%5Bactor%5D%5Bname%5D=P%EA%B4%83nM%E2%BA%AD",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "audits.get/valid/9",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bids%5D%5B0%5D=468",
+                "headers": [],
+                "body": null
             },
             "expect": {
                 "valid": true
@@ -5713,6 +6208,356 @@
                     "encoding": "utf8",
                     "content": "--openapi-60786fe007343dad\r\nContent-Type: application/json\r\n\r\n{\"id\":591}\r\n--openapi-60786fe007343dad\r\nContent-Type: text/plain\r\nX-Unit: pt\r\n\r\n7\r\n--openapi-60786fe007343dad--\r\n"
                 }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.create/valid/1",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=1000&items%5B0%5D%5Bprice%5D=I%5Bd%EC%8A%9B&items%5B0%5D%5Bquantity%5D=341"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.create/valid/10",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=406&items%5B0%5D%5Bprice%5D=%C2%ADq%26&items%5B0%5D%5Bquantity%5D=211"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.create/valid/2",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=488&items%5B0%5D%5Bprice%5D=%F0%B5%81%A1%7FC%29&items%5B0%5D%5Bquantity%5D=1000&items%5B1%5D%5Bprice%5D=%C4%91%27X&items%5B1%5D%5Bquantity%5D=1&origin%5Bname%5D=S.7"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.create/valid/3",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=49&items%5B0%5D%5Bprice%5D=p&items%5B0%5D%5Bquantity%5D=740&items%5B1%5D%5Bprice%5D=%CC%88%C2%A3&items%5B1%5D%5Bquantity%5D=841"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.create/valid/4",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=1&items%5B0%5D%5Bprice%5D=%C3%94%C5%8B_%C5%8D%25&items%5B0%5D%5Bquantity%5D=234&items%5B1%5D%5Bprice%5D=%0A"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.create/valid/5",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=815&items%5B0%5D%5Bprice%5D=6n&items%5B1%5D%5Bprice%5D=%E5%98%A5f%E6%AC%A1&items%5B1%5D%5Bquantity%5D=913&metadata%5Bivnctjue%5D=Ii&metadata%5Bahx%5D=&metadata%5Bdkfqjr%5D=&origin%5Bname%5D=G%F3%A0%81%81f&origin%5Bparent%5D%5Bname%5D=Em&origin%5Bparent%5D%5Bparent%5D%5Bname%5D=%C7%AA%F4%8D%8A%8F%E4%B2%92"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.create/valid/6",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=1000&items%5B0%5D%5Bprice%5D=%E8%AC%AF%C8%8C%F4%85%B8%8F%F2%82%91%86%E2%80%8F&items%5B1%5D%5Bprice%5D=%C8%85%C8%BC%3D%F3%B6%99%B7%5E&items%5B1%5D%5Bquantity%5D=144&metadata%5Buij%5D=pTbPg&origin%5Bname%5D=AE"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.create/valid/7",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=1&items%5B0%5D%5Bprice%5D=%E3%9D%B7%F0%B9%90%97FK&items%5B0%5D%5Bquantity%5D=931&items%5B1%5D%5Bprice%5D=%3C%C8%B0%22&metadata%5Beocn%5D=%24&metadata%5Bfixrvxz%5D=%EE%9F%9B%25&metadata%5Bsa%5D=&metadata%5Bzjpfxj%5D=.%F2%A0%A6%AE%E2%80%8F%F0%A7%9A%A9%3D&metadata%5Boatqw%5D=K&metadata%5Brrsgcnw%5D=%3F&metadata%5Bitpyxg%5D=e%CC%81&metadata%5Bsysbh%5D=v%E2%80%8B%0Dn&metadata%5Bplc%5D=h%EF%80%9C%F3%88%91%9B%5D&metadata%5Brxx%5D=%EB%A4%8B%F1%A9%B9%A0M&metadata%5Btrnvq%5D=%E2%9E%8F%F0%AD%BA%90&metadata%5Bhkpwgdz%5D=%F1%8A%95%B4%F2%B6%98%B8%EF%A6%A6%F3%8A%B4%BA&metadata%5Bqqtwzhpa%5D=%C3%84a%F1%BF%93%AC%F2%AB%98%A0&metadata%5Bumwzp%5D=E%F2%8E%BA%9B%26G&metadata%5Bayxg%5D=k4%C8%B4A"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.create/valid/8",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=149&items%5B0%5D%5Bprice%5D=%C4%B2%27%7D&items%5B0%5D%5Bquantity%5D=229&items%5B1%5D%5Bprice%5D=nM%E2%BA%AD%E6%B7%8D8&metadata%5Bepgit%5D=r%F3%A5%88%82%5C&metadata%5Boatzjd%5D=&metadata%5Bf%5D=%F2%A9%89%A3%EA%AC%94%F3%8C%80%98&metadata%5Bwsto%5D=&metadata%5Bxcsdxr%5D=%F2%A5%B3%AD&metadata%5Bmb%5D=RA&metadata%5Bg%5D=1&metadata%5Bps%5D=&metadata%5Bvctod%5D=%20&metadata%5Bkhyvfqpj%5D=&metadata%5Bqdhky%5D=%F2%BF%A0%BEi%C8%AD"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.create/valid/9",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=1&items%5B0%5D%5Bprice%5D=%F3%BA%A3%BF%F3%A6%9A%A1K&origin%5Bname%5D=C%F2%A4%A5%9E"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.list/valid/1",
+            "document": "zoo",
+            "operationId": "charges.list",
+            "request": {
+                "method": "GET",
+                "target": "/charges?expand%5B0%5D=ZX&expand%5B1%5D=&expand%5B2%5D=%C6%A1Hl&filter%5Bowner%5D%5Bid%5D=1000",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.list/valid/10",
+            "document": "zoo",
+            "operationId": "charges.list",
+            "request": {
+                "method": "GET",
+                "target": "/charges?expand%5B0%5D=C&created%5Bgt%5D=1000&created%5Blte%5D=228&filter%5Bowner%5D%5Bid%5D=505",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.list/valid/2",
+            "document": "zoo",
+            "operationId": "charges.list",
+            "request": {
+                "method": "GET",
+                "target": "/charges?created=935&filter%5Bowner%5D%5Bid%5D=",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.list/valid/3",
+            "document": "zoo",
+            "operationId": "charges.list",
+            "request": {
+                "method": "GET",
+                "target": "/charges?filter%5Bowner%5D%5Bid%5D=",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.list/valid/4",
+            "document": "zoo",
+            "operationId": "charges.list",
+            "request": {
+                "method": "GET",
+                "target": "/charges?filter%5Bowner%5D%5Bid%5D=%C3%94%C5%8B_%C5%8D&filter%5Bflags%5D%5B0%5D=true",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.list/valid/5",
+            "document": "zoo",
+            "operationId": "charges.list",
+            "request": {
+                "method": "GET",
+                "target": "/charges?expand%5B0%5D=%C4%A1_%F1%88%90%BF&created%5Bgt%5D=955&filter%5Bowner%5D%5Bid%5D=%E9%86%90%F1%8A%AB%92%E9%8A%AB%F0%B9%AB%B0",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.list/valid/6",
+            "document": "zoo",
+            "operationId": "charges.list",
+            "request": {
+                "method": "GET",
+                "target": "/charges?created=606&filter%5Bowner%5D%5Bid%5D=%F3%A7%A1%8CI%7B",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.list/valid/7",
+            "document": "zoo",
+            "operationId": "charges.list",
+            "request": {
+                "method": "GET",
+                "target": "/charges?expand%5B0%5D=6%E6%88%87&expand%5B1%5D=%F1%80%B8%91%F1%AD%8A%A8%20%C6%BD%3C&filter%5Bowner%5D%5Bid%5D=1000",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.list/valid/8",
+            "document": "zoo",
+            "operationId": "charges.list",
+            "request": {
+                "method": "GET",
+                "target": "/charges?expand%5B0%5D=%E7%B0%8A%C7%AB%7B&expand%5B1%5D=P%EA%B4%83nM%E2%BA%AD&created=381&filter%5Bowner%5D%5Bid%5D=343&filter%5Bflags%5D%5B0%5D=true",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "charges.list/valid/9",
+            "document": "zoo",
+            "operationId": "charges.list",
+            "request": {
+                "method": "GET",
+                "target": "/charges?filter%5Bowner%5D%5Bid%5D=103",
+                "headers": [],
+                "body": null
             },
             "expect": {
                 "valid": true
