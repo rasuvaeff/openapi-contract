@@ -120,6 +120,9 @@ final readonly class OperationCompiler
      */
     private function extensions(array $operation): array
     {
-        return array_filter($operation, static fn(int|string $name): bool => is_string($name) && str_starts_with($name, 'x-'), ARRAY_FILTER_USE_KEY);
+        /** @var array<string, mixed> $extensions a name that starts with `x-` is a string */
+        $extensions = array_filter($operation, static fn(int|string $name): bool => str_starts_with((string) $name, 'x-'), ARRAY_FILTER_USE_KEY);
+
+        return $extensions;
     }
 }
