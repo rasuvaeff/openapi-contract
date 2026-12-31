@@ -97,6 +97,10 @@ make release-check
   command says whether you need to without rewriting anything. A case whose
   verdict moved is a question about this package, and re-recording answers it
   by deleting it — read the case first.
+- `tests/fixtures/json-schema-test-suite/` is a verbatim copy of the official
+  suite, and `known-divergences.json` next to it lists every case we answer
+  differently. A changed verdict is red either way: remove the entry of a fixed
+  case, and do not add one without knowing why the verdict moved.
 - `tests/Differential/` runs in the **Unit** suite on purpose. The suite
   convention puts non-unit tests under `tests/Integration/`, but those are the
   ones that need a server and are skipped by env; the league and cebe
