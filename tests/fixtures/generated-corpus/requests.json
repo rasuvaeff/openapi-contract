@@ -2218,6 +2218,43 @@
                         }
                     }
                 },
+                "/preferences": {
+                    "patch": {
+                        "operationId": "preferences.update",
+                        "requestBody": {
+                            "content": {
+                                "application/x-www-form-urlencoded": {
+                                    "schema": {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "locale": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "en",
+                                                    "ru"
+                                                ]
+                                            },
+                                            "size": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 9
+                                            },
+                                            "nick": {
+                                                "type": "string",
+                                                "minLength": 2,
+                                                "maxLength": 5
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
                 "/parties": {
                     "post": {
                         "operationId": "parties.create",
@@ -4440,6 +4477,63 @@
             }
         },
         {
+            "name": "audits.get/additional-properties/1",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bids%5D%5B0%5D=724&__openapi_extra_property__=true",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "querystring",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "audits.get/additional-properties/2",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?where%5Bids%5D%5B0%5D=40&where%5Bids%5D%5B1%5D=427&__openapi_extra_property__=true",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "querystring",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "audits.get/additional-properties/3",
+            "document": "modern",
+            "operationId": "audits.get",
+            "request": {
+                "method": "GET",
+                "target": "/audits?limit=87&where%5Bids%5D%5B0%5D=841&where%5Bids%5D%5B1%5D=357&where%5Bactor%5D%5Bname%5D=%7D%EF%87%AAa%7B&__openapi_extra_property__=true",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "querystring",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
             "name": "audits.get/boundary/1",
             "document": "modern",
             "operationId": "audits.get",
@@ -6147,6 +6241,84 @@
             }
         },
         {
+            "name": "bundles.create/part-content-type/1",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-9d26ebd64e24f38e"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "LS1vcGVuYXBpLTlkMjZlYmQ2NGUyNGYzOGUNCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1vcGVuYXBpLW1pc3VzZQ0KDQp7ImlkIjotNTAsInRhZ3MiOnsiaGQiOm51bGwsImNtaHR0IjoiXHUwMTZiIiwicHJxY3J6aiI6IlJcdWQ5MjRcdWRmNzBcdWRiMDVcdWRlM2N6IiwiaiI6IidiIiwiZSI6bnVsbCwicmtsanJsIjo3MjgsImlzZ2NqIjotNTUwLCJrIjoiek5xXHUwMGJhJnhcdWQ4MTRcdWRlNGMiLCJydiI6ZmFsc2UsInlueiI6InVcdTAyMDAiLCJjIjpmYWxzZX19DQotLW9wZW5hcGktOWQyNmViZDY0ZTI0ZjM4ZQ0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluDQpYLVVuaXQ6IHB0DQoNCjcNCi0tb3BlbmFwaS05ZDI2ZWJkNjRlMjRmMzhlDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQo3s7M9m+Er1O9o5n1frhUNCi0tb3BlbmFwaS05ZDI2ZWJkNjRlMjRmMzhlDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQoGDruX6JFqx4drpEqfJHoEc9+47oZTH7OvCG/RuDPpr0Db8AG/fANGr7sMQLCi54skPix+e43Lg9dp320DDg0KLS1vcGVuYXBpLTlkMjZlYmQ2NGUyNGYzOGUtLQ0K"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "part-content-type",
+                    "location": "body",
+                    "name": "0"
+                }
+            }
+        },
+        {
+            "name": "bundles.create/part-content-type/2",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-dfe191839f4fbe0d"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "--openapi-dfe191839f4fbe0d\r\nContent-Type: application/x-openapi-misuse\r\n\r\n{\"id\":100}\r\n--openapi-dfe191839f4fbe0d\r\nContent-Type: text/plain\r\nX-Unit: pt\r\n\r\n5\r\n--openapi-dfe191839f4fbe0d--\r\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "part-content-type",
+                    "location": "body",
+                    "name": "0"
+                }
+            }
+        },
+        {
+            "name": "bundles.create/part-content-type/3",
+            "document": "modern",
+            "operationId": "bundles.create",
+            "request": {
+                "method": "POST",
+                "target": "/bundles",
+                "headers": {
+                    "Content-Type": [
+                        "multipart/mixed; boundary=openapi-27bad5753f1cacbb"
+                    ]
+                },
+                "body": {
+                    "encoding": "base64",
+                    "content": "LS1vcGVuYXBpLTI3YmFkNTc1M2YxY2FjYmINCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1vcGVuYXBpLW1pc3VzZQ0KDQp7ImlkIjotMTE2fQ0KLS1vcGVuYXBpLTI3YmFkNTc1M2YxY2FjYmINCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbg0KWC1Vbml0OiBwdA0KDQo5DQotLW9wZW5hcGktMjdiYWQ1NzUzZjFjYWNiYg0KQ29udGVudC1UeXBlOiBpbWFnZS9wbmcNCg0K8jPworEY3j9TVd1nfUUMWnGOXZ+BMfeBEiUNCi0tb3BlbmFwaS0yN2JhZDU3NTNmMWNhY2JiDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQoqpP6+1Mu0tf2bpylwX7D5anCKoHTkn3iQNdpFXkUPJeKnrlw0ymI9fgjdbRBqugl1DQotLW9wZW5hcGktMjdiYWQ1NzUzZjFjYWNiYi0tDQo="
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "part-content-type",
+                    "location": "body",
+                    "name": "0"
+                }
+            }
+        },
+        {
             "name": "bundles.create/valid/1",
             "document": "modern",
             "operationId": "bundles.create",
@@ -6354,6 +6526,240 @@
             },
             "expect": {
                 "valid": true
+            }
+        },
+        {
+            "name": "charges.create/additional-properties/1",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=997&items%5B0%5D%5Bprice%5D=%EB%A7%98%F1%81%AB%B4%F3%A0%81%81&items%5B1%5D%5Bprice%5D=K%F1%AA%B5%B8f%F2%9E%BB%A2&items%5B1%5D%5Bquantity%5D=1&metadata=&__openapi_extra_property__=true"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "charges.create/additional-properties/2",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=1&items%5B0%5D%5Bprice%5D=u&items%5B1%5D%5Bprice%5D=%C6%ABWF%3DT&origin%5Bname%5D=%23z%F3%85%BD%B0%23&origin%5Bparent%5D%5Bname%5D=%0A%3Bx%2A&__openapi_extra_property__=true"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "charges.create/additional-properties/3",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=384&items%5B0%5D%5Bprice%5D=%25U%C2%A7KO&__openapi_extra_property__=true"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "charges.create/body-boundary/1",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=0&items%5B0%5D%5Bprice%5D=%EB%A7%98%F1%81%AB%B4%F3%A0%81%81&items%5B1%5D%5Bprice%5D=K%F1%AA%B5%B8f%F2%9E%BB%A2&items%5B1%5D%5Bquantity%5D=1&metadata="
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "amount"
+                }
+            }
+        },
+        {
+            "name": "charges.create/body-boundary/2",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=0&items%5B0%5D%5Bprice%5D=u&items%5B1%5D%5Bprice%5D=%C6%ABWF%3DT&origin%5Bname%5D=%23z%F3%85%BD%B0%23&origin%5Bparent%5D%5Bname%5D=%0A%3Bx%2A"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "amount"
+                }
+            }
+        },
+        {
+            "name": "charges.create/body-boundary/3",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=0&items%5B0%5D%5Bprice%5D=%25U%C2%A7KO"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "amount"
+                }
+            }
+        },
+        {
+            "name": "charges.create/body-type/1",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=not-an-integer&items%5B0%5D%5Bprice%5D=%EB%A7%98%F1%81%AB%B4%F3%A0%81%81&items%5B1%5D%5Bprice%5D=K%F1%AA%B5%B8f%F2%9E%BB%A2&items%5B1%5D%5Bquantity%5D=1&metadata="
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "amount"
+                }
+            }
+        },
+        {
+            "name": "charges.create/body-type/2",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=not-an-integer&items%5B0%5D%5Bprice%5D=u&items%5B1%5D%5Bprice%5D=%C6%ABWF%3DT&origin%5Bname%5D=%23z%F3%85%BD%B0%23&origin%5Bparent%5D%5Bname%5D=%0A%3Bx%2A"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "amount"
+                }
+            }
+        },
+        {
+            "name": "charges.create/body-type/3",
+            "document": "zoo",
+            "operationId": "charges.create",
+            "request": {
+                "method": "POST",
+                "target": "/charges",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "amount=not-an-integer&items%5B0%5D%5Bprice%5D=%25U%C2%A7KO"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "amount"
+                }
             }
         },
         {
@@ -10955,6 +11361,84 @@
             }
         },
         {
+            "name": "filters.query/additional-properties/1",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22depth%22%3A0%2C%22note%22%3A%22%22%2C%22range%22%3A%7B%7D%2C%22__openapi_extra_property__%22%3Atrue%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"(ZX\\ud855\\udf4f\\udb55\\ude7a\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "querystring",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "filters.query/additional-properties/2",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22note%22%3Anull%2C%22range%22%3A%7B%22from%22%3A-693.7449138901488%7D%2C%22__openapi_extra_property__%22%3Atrue%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"$\\uda21\\udf71u\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "querystring",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "filters.query/additional-properties/3",
+            "document": "modern",
+            "operationId": "filters.query",
+            "request": {
+                "method": "QUERY",
+                "target": "/filters?%7B%22state%22%3A%22closed%22%2C%22depth%22%3A4%2C%22note%22%3Anull%2C%22range%22%3A%7B%7D%2C%22__openapi_extra_property__%22%3Atrue%7D",
+                "headers": {
+                    "Content-Type": [
+                        "application/json"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"q\":\"\\uaf93\\/\"}"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "querystring",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
             "name": "filters.query/body-length/1",
             "document": "modern",
             "operationId": "filters.query",
@@ -13015,6 +13499,84 @@
             },
             "expect": {
                 "valid": true
+            }
+        },
+        {
+            "name": "imports.create/additional-properties/1",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\ud99f\\udf00I[d\\uc29b\",\"stock\":48,\"__openapi_extra_property__\":true}\n{\"sku\":\"F\\u01fd\"}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "imports.create/additional-properties/2",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"Z\\ud894\\udc61\",\"stock\":0,\"__openapi_extra_property__\":true}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "imports.create/additional-properties/3",
+            "document": "modern",
+            "operationId": "imports.create",
+            "request": {
+                "method": "POST",
+                "target": "/imports",
+                "headers": {
+                    "Content-Type": [
+                        "application/jsonl"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "{\"sku\":\"\\u85e8p&\",\"stock\":27,\"meta\":{\"note\":\"%!\\ud843\\udc89\"},\"__openapi_extra_property__\":true}\n{\"sku\":\"\\uda3d\\udd83=9\",\"stock\":31,\"meta\":{}}\n{\"sku\":\"\\n\",\"stock\":0}\n"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
             }
         },
         {
@@ -20314,6 +20876,571 @@
             }
         },
         {
+            "name": "preferences.update/additional-properties/1",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=en&nick=d%EC%8A%9B%3COT&__openapi_extra_property__=true"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/additional-properties/2",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=ru&size=3&__openapi_extra_property__=true"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/additional-properties/3",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=ru&__openapi_extra_property__=true"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-boundary/1",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=en&nick=d%EC%8A%9B%3COT&size=0"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "size"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-boundary/2",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=ru&size=0"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "size"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-boundary/3",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=ru&size=0"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "boundary",
+                    "location": "body",
+                    "name": "size"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-enum/1",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=__openapi_invalid_enum__&nick=d%EC%8A%9B%3COT"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "body",
+                    "name": "locale"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-enum/2",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=__openapi_invalid_enum__&size=3"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "body",
+                    "name": "locale"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-enum/3",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=__openapi_invalid_enum__"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "enum",
+                    "location": "body",
+                    "name": "locale"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-length/1",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=en&nick=a"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "nick"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-length/2",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=ru&size=3&nick=a"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "nick"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-length/3",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=ru&nick=a"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "nick"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-type/1",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=en&nick=d%EC%8A%9B%3COT&size=not-an-integer"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "size"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-type/2",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=ru&size=not-an-integer"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "size"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/body-type/3",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=ru&size=not-an-integer"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "type",
+                    "location": "body",
+                    "name": "size"
+                }
+            }
+        },
+        {
+            "name": "preferences.update/valid/1",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "preferences.update/valid/10",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "preferences.update/valid/2",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=ru"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "preferences.update/valid/3",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "size=1"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "preferences.update/valid/4",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "size=6&nick=_%C5%8D%25%E9%98%A7"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "preferences.update/valid/5",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "preferences.update/valid/6",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "locale=ru&nick=%F4%85%B8%8F%F2%82%91%86"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "preferences.update/valid/7",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "preferences.update/valid/8",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "preferences.update/valid/9",
+            "document": "zoo",
+            "operationId": "preferences.update",
+            "request": {
+                "method": "PATCH",
+                "target": "/preferences",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "size=6&nick=K%3A5"
+                }
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
             "name": "prices.create/additional-properties/1",
             "document": "zoo",
             "operationId": "prices.create",
@@ -22060,6 +23187,63 @@
             }
         },
         {
+            "name": "reports.get/additional-properties/1",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&tags=&tags=jk%F0%AE%BD%972&tags=%E4%B6%98%C8%89%F1%88%BF%A4%7D&ids=-816,-725,-1&__openapi_extra_property__=true",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "querystring",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "reports.get/additional-properties/2",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=week%2Bend&limit=1&tags=%C9%84&tags=a&__openapi_extra_property__=true",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "querystring",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "reports.get/additional-properties/3",
+            "document": "modern",
+            "operationId": "reports.get",
+            "request": {
+                "method": "GET",
+                "target": "/reports?kind=daily&__openapi_extra_property__=true",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "querystring",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
             "name": "reports.get/boundary/1",
             "document": "modern",
             "operationId": "reports.get",
@@ -23674,6 +24858,162 @@
             },
             "expect": {
                 "valid": true
+            }
+        },
+        {
+            "name": "settings.create/additional-properties/1",
+            "document": "zoo",
+            "operationId": "settings.create",
+            "request": {
+                "method": "POST",
+                "target": "/settings",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "size=2&__openapi_extra_property__=true"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "settings.create/additional-properties/2",
+            "document": "zoo",
+            "operationId": "settings.create",
+            "request": {
+                "method": "POST",
+                "target": "/settings",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "name=Q%E3%8E%8A&mode=dark&__openapi_extra_property__=true"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "settings.create/additional-properties/3",
+            "document": "zoo",
+            "operationId": "settings.create",
+            "request": {
+                "method": "POST",
+                "target": "/settings",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "name=%F1%AF%94%BE%25%21&mode=light&__openapi_extra_property__=true"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "additional-properties",
+                    "location": "body",
+                    "name": "__openapi_extra_property__"
+                }
+            }
+        },
+        {
+            "name": "settings.create/body-length/1",
+            "document": "zoo",
+            "operationId": "settings.create",
+            "request": {
+                "method": "POST",
+                "target": "/settings",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "size=2&name=aaaaa"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "name"
+                }
+            }
+        },
+        {
+            "name": "settings.create/body-length/2",
+            "document": "zoo",
+            "operationId": "settings.create",
+            "request": {
+                "method": "POST",
+                "target": "/settings",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "name=aaaaa&mode=dark"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "name"
+                }
+            }
+        },
+        {
+            "name": "settings.create/body-length/3",
+            "document": "zoo",
+            "operationId": "settings.create",
+            "request": {
+                "method": "POST",
+                "target": "/settings",
+                "headers": {
+                    "Content-Type": [
+                        "application/x-www-form-urlencoded"
+                    ]
+                },
+                "body": {
+                    "encoding": "utf8",
+                    "content": "name=aaaaa&mode=light"
+                }
+            },
+            "expect": {
+                "valid": false,
+                "misuse": {
+                    "kind": "length",
+                    "location": "body",
+                    "name": "name"
+                }
             }
         },
         {
