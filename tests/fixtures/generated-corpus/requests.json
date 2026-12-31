@@ -1,7 +1,7 @@
 {
     "version": 1,
     "recordedBy": "rasuvaeff/property-testing-openapi",
-    "contractVersionAtRecording": "v0.22.0",
+    "contractVersionAtRecording": "v0.23.0",
     "seeds": {
         "valid": 10,
         "invalid": 3
@@ -2213,6 +2213,72 @@
                                 }
                             }
                         },
+                        "responses": {
+                            "204": []
+                        }
+                    }
+                },
+                "/labels/search": {
+                    "get": {
+                        "operationId": "labels.search",
+                        "parameters": [
+                            {
+                                "name": "id",
+                                "in": "query",
+                                "schema": {
+                                    "title": "Id",
+                                    "anyOf": [
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            },
+                                            "maxItems": 3
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                }
+                            },
+                            {
+                                "name": "limit",
+                                "in": "query",
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 9
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                }
+                            },
+                            {
+                                "name": "X-Tags",
+                                "in": "header",
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 5
+                                            },
+                                            "minItems": 1,
+                                            "maxItems": 3
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                }
+                            }
+                        ],
                         "responses": {
                             "204": []
                         }
@@ -14362,6 +14428,170 @@
                         "\u017elu\u0165"
                     ]
                 },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "labels.search/valid/1",
+            "document": "zoo",
+            "operationId": "labels.search",
+            "request": {
+                "method": "GET",
+                "target": "/labels/search?id=718&id=306&id=991&limit=3",
+                "headers": {
+                    "X-Tags": [
+                        "q$Is,\\IO"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "labels.search/valid/10",
+            "document": "zoo",
+            "operationId": "labels.search",
+            "request": {
+                "method": "GET",
+                "target": "/labels/search?id=975",
+                "headers": {
+                    "X-Tags": [
+                        ";d`,+9&o,iVK;7"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "labels.search/valid/2",
+            "document": "zoo",
+            "operationId": "labels.search",
+            "request": {
+                "method": "GET",
+                "target": "/labels/search?limit=1",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "labels.search/valid/3",
+            "document": "zoo",
+            "operationId": "labels.search",
+            "request": {
+                "method": "GET",
+                "target": "/labels/search",
+                "headers": {
+                    "X-Tags": [
+                        "@"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "labels.search/valid/4",
+            "document": "zoo",
+            "operationId": "labels.search",
+            "request": {
+                "method": "GET",
+                "target": "/labels/search",
+                "headers": {
+                    "X-Tags": [
+                        "H`JF$,9EGP,fhO"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "labels.search/valid/5",
+            "document": "zoo",
+            "operationId": "labels.search",
+            "request": {
+                "method": "GET",
+                "target": "/labels/search?id=515&id=342",
+                "headers": {
+                    "X-Tags": [
+                        "_.uBs"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "labels.search/valid/6",
+            "document": "zoo",
+            "operationId": "labels.search",
+            "request": {
+                "method": "GET",
+                "target": "/labels/search?limit=3",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "labels.search/valid/7",
+            "document": "zoo",
+            "operationId": "labels.search",
+            "request": {
+                "method": "GET",
+                "target": "/labels/search?limit=5",
+                "headers": {
+                    "X-Tags": [
+                        "+EMAo,K_L,Ry$"
+                    ]
+                },
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "labels.search/valid/8",
+            "document": "zoo",
+            "operationId": "labels.search",
+            "request": {
+                "method": "GET",
+                "target": "/labels/search?limit=8",
+                "headers": [],
+                "body": null
+            },
+            "expect": {
+                "valid": true
+            }
+        },
+        {
+            "name": "labels.search/valid/9",
+            "document": "zoo",
+            "operationId": "labels.search",
+            "request": {
+                "method": "GET",
+                "target": "/labels/search",
+                "headers": [],
                 "body": null
             },
             "expect": {
