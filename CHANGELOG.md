@@ -5,11 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.23.0 — 2026-12-31
 
 - **Added.** `Operation::$deprecated` and `Operation::$extensions` (the `x-*`
   fields of the operation, as written), and `deprecated` of a parameter. They
-  used to be dropped.
+  used to be dropped (#222).
 - **Changed.** An operation without `responses` is accepted in OpenAPI 3.1 and
   3.2, where the field is optional. Its requests are validated, and every
   response is `response.status.mismatch`. OpenAPI 3.0 requires the field and
@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `allOf: [{type: integer}]`. It is found through `$ref`, `allOf`, `anyOf` and
   `oneOf` now: in parameters, response and part headers, form properties, text
   parts, and in the items of a list. A schema whose alternatives are all lists
-  (or `null`) is read as a list.
+  (or `null`) is read as a list (#221).
 - **Fixed.** The members of an object in a `form` or `simple` parameter are typed
   by `additionalProperties` and `patternProperties`, not by `properties` only.
 - **Changed.** With the fix above, text that reads as a number, a boolean or
