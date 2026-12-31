@@ -7,12 +7,19 @@ namespace Rasuvaeff\OpenApiContract\Tests;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use Rasuvaeff\OpenApiContract\Contract;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\DeclaredShape;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\DocumentCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\MessageCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\OperationCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\OperationSchemas;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\ParameterCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\PathItemOperations;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\QueryStringParameter;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\SchemaShape;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\SecurityRequirementCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\SecuritySchemeCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\SequentialMedia;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\ServerCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Exception\UnsupportedDialect;
 use Rasuvaeff\OpenApiContract\Internal\Exception\UnsupportedReference;
 use Rasuvaeff\OpenApiContract\Internal\Exception\UnsupportedSchema;
@@ -43,6 +50,13 @@ use Testo\Test;
 #[Covers(OperationSchemas::class)]
 #[Covers(Contract::class)]
 #[Covers(DocumentCompiler::class)]
+#[Covers(DeclaredShape::class)]
+#[Covers(MessageCompiler::class)]
+#[Covers(OperationCompiler::class)]
+#[Covers(ParameterCompiler::class)]
+#[Covers(SchemaShape::class)]
+#[Covers(SecurityRequirementCompiler::class)]
+#[Covers(ServerCompiler::class)]
 #[Covers(PathItemOperations::class)]
 #[Covers(QueryStringParameter::class)]
 #[Covers(SequentialMedia::class)]

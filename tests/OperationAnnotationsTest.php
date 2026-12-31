@@ -7,7 +7,14 @@ namespace Rasuvaeff\OpenApiContract\Tests;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use Rasuvaeff\OpenApiContract\Contract;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\DeclaredShape;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\DocumentCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\MessageCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\OperationCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\ParameterCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\SchemaShape;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\SecurityRequirementCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\ServerCompiler;
 use Rasuvaeff\OpenApiContract\InvalidContract;
 use Rasuvaeff\OpenApiContract\Operation;
 use Rasuvaeff\OpenApiContract\Tests\Support\Refusal;
@@ -18,6 +25,13 @@ use Testo\Test;
 
 #[Test]
 #[Covers(DocumentCompiler::class)]
+#[Covers(DeclaredShape::class)]
+#[Covers(MessageCompiler::class)]
+#[Covers(OperationCompiler::class)]
+#[Covers(ParameterCompiler::class)]
+#[Covers(SchemaShape::class)]
+#[Covers(SecurityRequirementCompiler::class)]
+#[Covers(ServerCompiler::class)]
 #[Covers(Operation::class)]
 final class OperationAnnotationsTest
 {

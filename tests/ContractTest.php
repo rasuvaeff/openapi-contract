@@ -11,9 +11,16 @@ use Rasuvaeff\OpenApiContract\Contract;
 use Rasuvaeff\OpenApiContract\ContractException;
 use Rasuvaeff\OpenApiContract\ContractViolation;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\CompiledDocument;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\DeclaredShape;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\DocumentCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\DocumentNodes;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\MessageCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\OperationCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Compilation\OperationSchemas;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\ParameterCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\SchemaShape;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\SecurityRequirementCompiler;
+use Rasuvaeff\OpenApiContract\Internal\Compilation\ServerCompiler;
 use Rasuvaeff\OpenApiContract\Internal\Exception\UnsupportedDialect;
 use Rasuvaeff\OpenApiContract\Internal\Reference\JsonPointerResolver;
 use Rasuvaeff\OpenApiContract\InvalidContract;
@@ -35,6 +42,13 @@ use Testo\Test;
 #[Covers(Contract::class)]
 #[Covers(CompiledDocument::class)]
 #[Covers(DocumentCompiler::class)]
+#[Covers(DeclaredShape::class)]
+#[Covers(MessageCompiler::class)]
+#[Covers(OperationCompiler::class)]
+#[Covers(ParameterCompiler::class)]
+#[Covers(SchemaShape::class)]
+#[Covers(SecurityRequirementCompiler::class)]
+#[Covers(ServerCompiler::class)]
 #[Covers(DocumentNodes::class)]
 #[Covers(OperationSchemas::class)]
 #[Covers(JsonPointerResolver::class)]

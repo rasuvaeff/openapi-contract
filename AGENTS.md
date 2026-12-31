@@ -65,6 +65,11 @@ make release-check
   The backend's own keyword answered differently with and without
   `ext-bcmath` (#151); a keyword parsed twice is judged twice, so the parser
   is replaced in the draft, never appended beside it.
+- `DocumentCompiler` reads the document and its paths and webhooks; the parts
+  are `ServerCompiler`, `SecurityRequirementCompiler`, `ParameterCompiler`,
+  `MessageCompiler` (request body and responses) and `OperationCompiler`.
+  They share one `SchemaShape`, which remembers the definitions it has
+  checked: a second instance checks every definition of a large document again.
 - Diagnostics are bounded and redacted. Credentials never belong in rendered
   expected/actual values.
 - Use `property-testing-testo` for algebraic laws, round-trips, generation
@@ -102,7 +107,7 @@ make release-check
   callers use named arguments. `CompiledParameter`, `CompiledRequestBody`
   and `CompiledResponses` are read shapes whose variance is declared:
   consumers read them, minors may add keys to them. The two body shapes
-  promise exactly what `DocumentCompiler::assertContent()`/`assertHeaders()`
+  promise exactly what `MessageCompiler::assertContent()`/`assertHeaders()`
   check — widen the shape when you widen the check, not before.
 - **Every document schema is compiled at load time.** `Contract::__construct`
   walks `OperationSchemas::of()` and compiles each schema in the direction
@@ -191,13 +196,13 @@ loop in `MessageReading`). What is left falls into the classes below; a new
 survivor outside them is a test to write, not a class to add.
 
 - Dead guards, reachable only by a hand-built value or never: the
-  `\LogicException` shape checks (`DocumentCompiler` regex
+  `\LogicException` shape checks (`DocumentCompiler`, `ParameterCompiler` and `ServerCompiler` regex
   failures, `ResponseSelector` empty key, `JsonPointerResolver` deferred
   reference), the unreachable arms of `SchemaValidator::isSpuriousAdditionalProperties()`
   (`args()['properties']` is always a list, the error's schema is always the
   closed object) and `assertion()` (the keyword is always in its own schema),
   the `DeepObject` match arm of `ParameterCodec::serialize()`, the default arm
-  of `DocumentCompiler::assertSupportedStyle()`, "YAML loading requires
+  of `ParameterCompiler::assertSupportedStyle()`, "YAML loading requires
   symfony/yaml" (a dev dependency) and the unreadable-after-`is_file()` branch of
   `DocumentGraph` (needs a file that vanishes between two calls; `chmod` does
   nothing to root and means nothing on Windows).
@@ -240,7 +245,7 @@ and the canonical-delimiter index in `ParameterCodec::parseDelimitedQuery()`
 (every wire form of a delimiter is folded to the chosen one before the
 split, so any element of the list produces the same partition), the
 `array_values()` calls over a Path Item's and an Operation's `parameters`
-in `DocumentCompiler::parameters()` (a JSON array decodes to a list, so
+in `ParameterCompiler::compile()` (a JSON array decodes to a list, so
 the re-index has nothing to change and only the pointer index would move),
 and — since the message-reading trait joined the coverage map — the whole
 chunking arithmetic of `MessageReading::bodyContents()`: a larger `$remaining`
