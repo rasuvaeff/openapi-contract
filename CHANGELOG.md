@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.0.0 — 2026-12-31
+
+The stability release. The `@api` surface is that of 0.23.0, unchanged: a project
+on `^0.23` upgrades by widening the constraint to `^1.0`.
+
+- **Docs.** The README states what a version number promises from here on
+  ("Compatibility policy"), how an object under `anyOf` with `null` is read in a
+  parameter, and `SchemaDirection::foreignFlag()`. `SchemaDialect::OpenApi32` was
+  missing from two lists.
+
 ## 0.23.0 — 2026-12-31
 
 - **Added.** `Operation::$deprecated` and `Operation::$extensions` (the `x-*`

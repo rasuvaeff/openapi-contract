@@ -356,7 +356,9 @@ inside them.
 - Alternatives that are all lists (or `null`) make the value a list. Where a
   single value is admitted beside a list, or the schema is a composed object,
   the text is read as a single value; declare the `type` to have it read
-  otherwise.
+  otherwise. So `?v=a,1` is not an object under `anyOf: [{type: object, …},
+  {type: "null"}]`, and is one under `type: [object, "null"]`. A `deepObject`
+  parameter is read as an object either way.
 - The narrower reading wins, as above: text that reads as a number is never
   tried as a string too, so a string alternative for digits only does not
   accept them beside a stricter number.
@@ -671,6 +673,9 @@ conditional keywords (`if`, `then`, `else`), the composition keywords and
 is what makes the same value and the same schema answer differently in the two
 directions.
 
+`SchemaDirection::foreignFlag()` names the flag whose properties the direction
+does not own: `readOnly` for a request, `writeOnly` for a response.
+
 The rewrite itself is exported, so a consumer that builds values for one
 direction builds them against the schema they will be checked by rather
 than against a copy of the rule:
@@ -703,7 +708,7 @@ $check->accepts($value, $schema, $operation->dialect);
 ```
 
 `Operation::$dialect` is filled by compilation from the document's `openapi`
-version — `SchemaDialect::OpenApi30` or `SchemaDialect::OpenApi31` — because
+version (`SchemaDialect::OpenApi30`, `OpenApi31` or `OpenApi32`), because
 the dialect decides how a schema is read: 3.0 spells nullability as
 `nullable: true` and the exclusive bounds as booleans, 3.1 and 3.2 as a type union and
 as numbers. A schema a dialect cannot read raises `InvalidContract` rather
@@ -897,6 +902,21 @@ rejected for it:
 | `string` | `date`, `time`, `date-time`, `duration`, `uri`, `uri-reference`, `uri-template`, `regex`, `ipv4`, `ipv6`, `uuid`, `email`, `hostname`, `idn-hostname`, `idn-email`, `iri`, `iri-reference`, `json-pointer`, `relative-json-pointer` | `byte`, `binary`, `password`, and any other value |
 | `integer` | `int32` (−2³¹ … 2³¹−1), `int64` (−2⁶³ … 2⁶³−1; a value that overflows PHP's integer arrives as a float and is judged by magnitude) | any other value |
 | `number` | — | `float`, `double`, and any other value |
+
+## Compatibility policy
+
+What a version number promises from 1.0 on.
+
+| # | Subject | Promise |
+|---|---|---|
+| 1 | **Scope** | The public API is every type marked `@api`, without its members marked `@internal`. Everything `@internal` may change in any release. |
+| 2 | **Violation codes** | A code keeps its name and its meaning within a major version. A new code is a minor release, so give a `match` over codes a default. |
+| 3 | **Verdicts** | The verdict follows the OpenAPI and JSON Schema specifications. Where a release corrects one, a document or a message that used to pass may be refused, or the reverse. That is a patch or a minor release, named in the changelog. |
+| 4 | **Diagnostics** | Message texts, the `expected` and `actual` of a violation, and how many violations one failure yields may change in a minor release. |
+| 5 | **Constructors** | Constructors of `@api` classes only grow at the end, by parameters with a default. Use named arguments. |
+| 6 | **Compiled shapes** | The arrays `Operation` and `Contract` expose (`CompiledParameter`, `CompiledRequestBody`, `CompiledResponses`, `CompiledSecurityScheme`) may gain keys in a minor release. |
+| 7 | **OpenAPI versions** | Support for a new OpenAPI version, with its case in `SchemaDialect`, is a minor release. |
+| 8 | **PHP** | Support for a newer PHP is a patch. Dropping a PHP version is a major release. |
 
 ## Security
 

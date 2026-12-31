@@ -6,7 +6,8 @@ Guidance for AI agents working on this package. Read before changing code.
 
 A framework-neutral OpenAPI contract validator for complete PSR-7 exchanges,
 in namespace `Rasuvaeff\OpenApiContract`, published as
-`rasuvaeff/openapi-contract` (0.x). The feasibility phase is closed — the
+`rasuvaeff/openapi-contract`. What a release may change is the README's
+"Compatibility policy": keep a change within it, or it is a major one. The feasibility phase is closed — the
 backend decision and the executable corpus status are recorded in
 [FEASIBILITY.md](FEASIBILITY.md). The public API (`Contract`, `Limits`, `Operation`,
 `MatchedOperation`, `ValidationResult`, `Violation`,
