@@ -126,8 +126,10 @@ security schemes are always compiled. Use it for a client of a few operations,
 not for a middleware: a request to an unselected concrete path may match a
 selected templated one.
 
-`Operation` also carries the annotations `summary`, `description` and `tags`, and
-a parameter its `description`; validation never reads them.
+`Operation` also carries the annotations `summary`, `description`, `tags`,
+`deprecated` and `extensions` (the `x-*` fields of the operation itself, as
+written; those of its Path Item are not among them), and a parameter its
+`description` and `deprecated`; validation never reads them.
 
 Documents are bounded: byte size, JSON depth, `$ref` depth, the number of
 nodes a document expands into, a reference-resolution budget, and — for
@@ -172,7 +174,8 @@ service. A budget below 1 is refused with `InvalidLimits`, an
 ```php
 foreach ($contract->operations() as $operation) {
     // Operation: key, operationId, method, path, parameters, requestBody,
-    // responses, security, servers, dialect, webhook
+    // responses, security, servers, dialect, webhook, summary, description,
+    // tags, deprecated, extensions
 }
 
 $matched = $contract->match($request);        // MatchedOperation|null
@@ -341,6 +344,22 @@ narrower reading wins, as it does for `type: [string, integer]`: `5` is an
 integer. A leaf given twice is `request.parameter.duplicate`; a name that is
 both a value and a container, malformed brackets and more than 64 levels are
 `request.parameter.serialization`.
+
+#### Types of a value on the wire
+
+Text is typed by the `type` of its schema. A schema without one is read through
+its `$ref`, `allOf`, `anyOf` and `oneOf`, so `?limit=5` is an integer under
+`anyOf: [{type: integer}, {type: "null"}]`. This holds for parameters, response
+and part headers, form properties and text parts, and for the items and members
+inside them.
+
+- Alternatives that are all lists (or `null`) make the value a list. Where a
+  single value is admitted beside a list, or the schema is a composed object,
+  the text is read as a single value; declare the `type` to have it read
+  otherwise.
+- The narrower reading wins, as above: text that reads as a number is never
+  tried as a string too, so a string alternative for digits only does not
+  accept them beside a stricter number.
 
 ### Security schemes
 
@@ -837,8 +856,11 @@ may be reworded in any release, so pin codes rather than text.
 Where the strictness stops is deliberate: this package checks what a verdict
 about a message depends on, and does not check what only affects
 documentation. A missing `url` on a server, a security scheme without the
-fields its type requires, an operation without `responses` — all refused,
-because validation cannot proceed without them. A Response Object without its
+fields its type requires, an OpenAPI 3.0 operation without `responses` — all
+refused, because validation cannot proceed without them. From 3.1 on
+`responses` is optional: an operation without it declares no status, so its
+requests are validated and every response is `response.status.mismatch`. A
+`responses` that is present and names no response is refused in every version. A Response Object without its
 REQUIRED `description`, or an `encoding` declared on a media type the
 specification does not apply it to — accepted, because neither changes a
 verdict. Reach for a linter for the rest.

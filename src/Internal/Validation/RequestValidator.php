@@ -109,7 +109,7 @@ final readonly class RequestValidator
                 $value = match (true) {
                     $parameter['in'] === 'querystring' => $this->queryStringValue($parameter, $wire),
                     $parameter['style'] === 'deepObject' => $this->deepObjects->decode($parameter['name'], $wire, $parameter['schema'], $parameter['schema']),
-                    default => $this->values->coerce($this->codecFor($parameter)->parse(
+                    default => WireTypes::of($parameter['schema'])->coerce($this->codecFor($parameter)->parse(
                         name: $parameter['name'],
                         wire: $wire,
                         style: $this->style($parameter['style']),
@@ -522,7 +522,7 @@ final readonly class RequestValidator
     /** @param array<string, mixed> $schema */
     private function kind(array $schema): ParameterKind
     {
-        return $this->values->kind($schema);
+        return WireTypes::of($schema)->kind($schema);
     }
 
     private function style(string $style): ParameterStyle

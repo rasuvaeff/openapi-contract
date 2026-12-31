@@ -6,6 +6,7 @@ namespace Rasuvaeff\OpenApiContract\Tests;
 
 use Rasuvaeff\OpenApiContract\Internal\Validation\BodyDecodingFailed;
 use Rasuvaeff\OpenApiContract\Internal\Validation\MultipartBodyDecoder;
+use Rasuvaeff\OpenApiContract\Internal\Validation\WireTypes;
 use Rasuvaeff\OpenApiContract\InvalidContract;
 use Rasuvaeff\OpenApiContract\SchemaDialect;
 use Rasuvaeff\OpenApiContract\Tests\Support\Refusal;
@@ -16,6 +17,7 @@ use Testo\Test;
 
 #[Test]
 #[Covers(MultipartBodyDecoder::class)]
+#[Covers(WireTypes::class)]
 final class MultipartBodyDecoderTest
 {
     private const string TYPE = 'multipart/form-data; boundary=bnd';
@@ -113,6 +115,7 @@ final class MultipartBodyDecoderTest
         yield 'a required header present' => [self::body([[['Content-Disposition: form-data; name="a"', 'X-Id: 7'], 'x']]), self::TYPE, $strings, ['a' => ['headers' => ['X-Id' => ['required' => true]]]], ['ok', ['a' => 'x']]];
         yield 'a header declared by content' => [self::body([[['Content-Disposition: form-data; name="a"', 'X-Id: 7'], 'x']]), self::TYPE, $strings, ['a' => ['headers' => ['X-Id' => ['content' => ['text/plain' => []]]]]], [$failed, 'Multipart property "a" header "X-Id" uses unsupported content serialization']];
         yield 'a header declared with nothing to check' => [self::body([[['Content-Disposition: form-data; name="a"', 'X-Id: 7'], 'x']]), self::TYPE, $strings, ['a' => ['headers' => ['X-Id' => ['description' => 'free']]]], ['ok', ['a' => 'x']]];
+        yield 'a header that must be absent' => [self::body([[['Content-Disposition: form-data; name="a"', 'X-No: 7'], 'x']]), self::TYPE, $strings, ['a' => ['headers' => ['X-No' => ['schema' => false]]]], [$failed, 'Multipart property "a" must not have header "X-No"']];
         yield 'a header of another style' => [self::body([[['Content-Disposition: form-data; name="a"', 'X-Id: 7'], 'x']]), self::TYPE, $strings, ['a' => ['headers' => ['X-Id' => ['schema' => ['type' => 'integer'], 'style' => 'form']]]], [$failed, 'Multipart property "a" header "X-Id" uses an unsupported style']];
         yield 'a header that does not match its schema' => [self::body([[['Content-Disposition: form-data; name="a"', 'X-Id: seven'], 'x']]), self::TYPE, $strings, ['a' => ['headers' => ['X-Id' => ['schema' => ['type' => 'integer']]]]], [$failed, 'Multipart property "a" header "X-Id" does not match its schema']];
         yield 'a header list read without its whitespace' => [self::body([[['Content-Disposition: form-data; name="a"', 'X-Ids: 1, 2'], 'x']]), self::TYPE, $strings, ['a' => ['headers' => ['X-Ids' => ['schema' => ['type' => 'array', 'items' => ['type' => 'integer']]]]]], ['ok', ['a' => 'x']]];

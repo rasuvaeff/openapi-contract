@@ -18,6 +18,7 @@ use Rasuvaeff\OpenApiContract\Internal\Validation\MultipartBodyDecoder;
 use Rasuvaeff\OpenApiContract\Internal\Validation\OpaqueBodyVerdict;
 use Rasuvaeff\OpenApiContract\Internal\Validation\RequestValidator;
 use Rasuvaeff\OpenApiContract\Internal\Validation\SchemaValueDecoder;
+use Rasuvaeff\OpenApiContract\Internal\Validation\WireTypes;
 use Rasuvaeff\OpenApiContract\InvalidContract;
 use Rasuvaeff\OpenApiContract\Limits;
 use Rasuvaeff\OpenApiContract\MatchedOperation;
@@ -51,6 +52,7 @@ use function Rasuvaeff\Understudy\when;
 #[Covers(MultipartBodyDecoder::class)]
 #[Covers(OpaqueBodyVerdict::class)]
 #[Covers(SchemaValueDecoder::class)]
+#[Covers(WireTypes::class)]
 final class RequestValidationTest
 {
     public function validatesParametersAndJsonBody(): void
