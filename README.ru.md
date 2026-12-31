@@ -129,8 +129,9 @@ servers и security schemes компилируются всегда. Это дл
 операций, а не для middleware: запрос к невыбранному конкретному пути может
 сопоставиться с выбранным шаблонным.
 
-`Operation` также несёт аннотации `summary`, `description` и `tags`, а параметр —
-свой `description`; валидация их не читает.
+`Operation` также несёт аннотации `summary`, `description`, `tags`, `deprecated` и
+`extensions` (собственные поля `x-*` операции, как написаны; поля Path Item в них
+не входят), а параметр — свои `description` и `deprecated`; валидация их не читает.
 
 Документы ограничены бюджетами: размер в байтах, JSON
 depth, глубина `$ref`, число узлов, в которое документ разворачивается, бюджет
@@ -174,7 +175,8 @@ middleware это denial of service. Бюджет меньше 1 отверга�
 ```php
 foreach ($contract->operations() as $operation) {
     // Operation: key, operationId, method, path, parameters, requestBody,
-    // responses, security, servers, dialect, webhook
+    // responses, security, servers, dialect, webhook, summary, description,
+    // tags, deprecated, extensions
 }
 
 $matched = $contract->match($request);        // MatchedOperation|null
@@ -835,8 +837,12 @@ vendor/bin/openapi-contract openapi.yaml tests/api-fixtures
 Где заканчивается строгость — решение осознанное: пакет проверяет то, от чего
 зависит вердикт по сообщению, и не проверяет то, что влияет только на
 документацию. Отсутствующий `url` у сервера, схема безопасности без
-обязательных для её типа полей, операция без `responses` — отвергаются, потому
-что без них валидация не состоится. Response Object без обязательного по спеке
+обязательных для её типа полей, операция OpenAPI 3.0 без `responses` —
+отвергаются, потому что без них валидация не состоится. С версии 3.1 поле
+`responses` необязательно: операция без него не объявляет ни одного статуса,
+поэтому её запросы проверяются, а любой ответ — `response.status.mismatch`.
+`responses`, которое есть, но не называет ни одного ответа, отвергается в любой
+версии. Response Object без обязательного по спеке
 `description` или `encoding`, объявленный у media type, к которому спека его не
 применяет, — принимаются, потому что вердикт от них не зависит. Для остального
 есть линтер.

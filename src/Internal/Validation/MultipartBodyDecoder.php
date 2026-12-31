@@ -332,7 +332,7 @@ final readonly class MultipartBodyDecoder
     {
         /** @var mixed $schemaValue */
         $schemaValue = $header['schema'] ?? null;
-        if ($schemaValue === false && $dialect === SchemaDialect::OpenApi32) {
+        if ($schemaValue === false) {
             throw new BodyDecodingFailed(sprintf('Multipart property "%s" must not have header "%s"', $property, $name));
         }
         $schema = $this->values->schema($schemaValue);

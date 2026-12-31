@@ -126,8 +126,10 @@ security schemes are always compiled. Use it for a client of a few operations,
 not for a middleware: a request to an unselected concrete path may match a
 selected templated one.
 
-`Operation` also carries the annotations `summary`, `description` and `tags`, and
-a parameter its `description`; validation never reads them.
+`Operation` also carries the annotations `summary`, `description`, `tags`,
+`deprecated` and `extensions` (the `x-*` fields of the operation itself, as
+written; those of its Path Item are not among them), and a parameter its
+`description` and `deprecated`; validation never reads them.
 
 Documents are bounded: byte size, JSON depth, `$ref` depth, the number of
 nodes a document expands into, a reference-resolution budget, and — for
@@ -172,7 +174,8 @@ service. A budget below 1 is refused with `InvalidLimits`, an
 ```php
 foreach ($contract->operations() as $operation) {
     // Operation: key, operationId, method, path, parameters, requestBody,
-    // responses, security, servers, dialect, webhook
+    // responses, security, servers, dialect, webhook, summary, description,
+    // tags, deprecated, extensions
 }
 
 $matched = $contract->match($request);        // MatchedOperation|null
@@ -837,8 +840,11 @@ may be reworded in any release, so pin codes rather than text.
 Where the strictness stops is deliberate: this package checks what a verdict
 about a message depends on, and does not check what only affects
 documentation. A missing `url` on a server, a security scheme without the
-fields its type requires, an operation without `responses` — all refused,
-because validation cannot proceed without them. A Response Object without its
+fields its type requires, an OpenAPI 3.0 operation without `responses` — all
+refused, because validation cannot proceed without them. From 3.1 on
+`responses` is optional: an operation without it declares no status, so its
+requests are validated and every response is `response.status.mismatch`. A
+`responses` that is present and names no response is refused in every version. A Response Object without its
 REQUIRED `description`, or an `encoding` declared on a media type the
 specification does not apply it to — accepted, because neither changes a
 verdict. Reach for a linter for the rest.

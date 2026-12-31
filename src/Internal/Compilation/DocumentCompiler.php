@@ -199,7 +199,7 @@ final readonly class DocumentCompiler
                     requestBody: $dialect === SchemaDialect::OpenApi30 && in_array($method, self::BODYLESS_METHODS_IN_30, strict: true)
                         ? []
                         : $this->requestBody($raw['requestBody'] ?? null, $where, $dialect),
-                    responses: $this->resolvedResponses($raw['responses'] ?? null, $where, $dialect),
+                    responses: $this->resolvedResponses($raw, $where, $dialect),
                     security: array_key_exists('security', $raw)
                         ? $this->securityRequirements($raw['security'], $schemeNames)
                         : $rootSecurity,
@@ -208,6 +208,8 @@ final readonly class DocumentCompiler
                     summary: $this->annotation($raw['summary'] ?? null),
                     description: $this->annotation($raw['description'] ?? null),
                     tags: $this->tags($raw['tags'] ?? null),
+                    deprecated: ($raw['deprecated'] ?? null) === true,
+                    extensions: $this->extensions($raw),
                 );
             }
         }
@@ -261,7 +263,7 @@ final readonly class DocumentCompiler
                     path: '',
                     parameters: $parameters,
                     requestBody: $this->requestBody($raw['requestBody'] ?? null, $where, $dialect),
-                    responses: $this->resolvedResponses($raw['responses'] ?? null, $where, $dialect),
+                    responses: $this->resolvedResponses($raw, $where, $dialect),
                     security: array_key_exists('security', $raw)
                         ? $this->securityRequirements($raw['security'], $schemeNames)
                         : $rootSecurity,
@@ -271,6 +273,8 @@ final readonly class DocumentCompiler
                     summary: $this->annotation($raw['summary'] ?? null),
                     description: $this->annotation($raw['description'] ?? null),
                     tags: $this->tags($raw['tags'] ?? null),
+                    deprecated: ($raw['deprecated'] ?? null) === true,
+                    extensions: $this->extensions($raw),
                 );
             }
             if ($compiled === []) {
@@ -332,6 +336,17 @@ final readonly class DocumentCompiler
     private function tags(mixed $tags): array
     {
         return is_array($tags) ? array_values(array_filter($tags, static fn(mixed $tag): bool => is_string($tag) && $tag !== '')) : [];
+    }
+
+    /**
+     * The `x-*` fields of the operation itself, as written.
+     *
+     * @param array<array-key, mixed> $operation
+     * @return array<string, mixed>
+     */
+    private function extensions(array $operation): array
+    {
+        return array_filter($operation, static fn(int|string $name): bool => is_string($name) && str_starts_with($name, 'x-'), ARRAY_FILTER_USE_KEY);
     }
 
     /**
@@ -607,6 +622,7 @@ final readonly class DocumentCompiler
             'allowReserved' => ($raw['allowReserved'] ?? false) === true,
             'schema' => $schema,
             ...is_string($raw['description'] ?? null) ? ['description' => $raw['description']] : [],
+            ...is_bool($raw['deprecated'] ?? null) ? ['deprecated' => $raw['deprecated']] : [],
             ...array_key_exists('example', $raw) ? ['example' => $raw['example']] : [],
             ...array_key_exists('examples', $raw) ? ['examples' => $this->namedExamples($name, $raw['examples'])] : [],
             'specPointer' => $specPointer,
@@ -661,6 +677,7 @@ final readonly class DocumentCompiler
             'schema' => $schema,
             'content' => $content,
             ...is_string($raw['description'] ?? null) ? ['description' => $raw['description']] : [],
+            ...is_bool($raw['deprecated'] ?? null) ? ['deprecated' => $raw['deprecated']] : [],
             ...array_key_exists('example', $raw) ? ['example' => $raw['example']] : [],
             ...array_key_exists('examples', $raw) ? ['examples' => $this->namedExamples($name, $raw['examples'])] : [],
             'specPointer' => $specPointer,
@@ -803,15 +820,28 @@ final readonly class DocumentCompiler
         return $schema;
     }
 
-    /** @return CompiledResponses */
-    private function resolvedResponses(mixed $value, string $where, SchemaDialect $dialect): array
+    /**
+     * `responses` is REQUIRED in 3.0 and optional since 3.1. Left out, it
+     * declares no response, so every status is an undeclared one.
+     *
+     * @param array<array-key, mixed> $operation
+     * @return CompiledResponses
+     */
+    private function resolvedResponses(array $operation, string $where, SchemaDialect $dialect): array
     {
+        if ($dialect !== SchemaDialect::OpenApi30 && !array_key_exists('responses', $operation)) {
+            return [];
+        }
+        $value = $operation['responses'] ?? null;
         if (!is_array($value) || $value === []) {
             throw new InvalidContract('Operation responses must be an object');
         }
         $result = [];
         /** @var mixed $response */
         foreach ($value as $key => $response) {
+            if (is_string($key) && str_starts_with($key, 'x-')) {
+                continue;
+            }
             if (!is_array($response)) {
                 throw new InvalidContract(sprintf('Response "%s" must be an object', (string) $key));
             }
@@ -820,6 +850,9 @@ final readonly class DocumentCompiler
             $this->assertContent($resolved['content'] ?? null, $position, $dialect);
             $this->assertHeaders($resolved['headers'] ?? null, $position);
             $result[$key] = $resolved;
+        }
+        if ($result === []) {
+            throw new InvalidContract(sprintf('Responses of %s must declare at least one response', $where));
         }
 
         // The two assertions in the loop are what the shape promises.

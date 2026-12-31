@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- **Added.** `Operation::$deprecated` and `Operation::$extensions` (the `x-*`
+  fields of the operation, as written), and `deprecated` of a parameter. They
+  used to be dropped.
+- **Changed.** An operation without `responses` is accepted in OpenAPI 3.1 and
+  3.2, where the field is optional. Its requests are validated, and every
+  response is `response.status.mismatch`. OpenAPI 3.0 requires the field and
+  such a document is still refused.
+- **Fixed.** A header of a multipart part declared with `schema: false` passed
+  under OpenAPI 3.0 and 3.1. It is `request.body.decode` now, as under 3.2.
+- **Fixed.** An `x-*` field of a Responses Object was read as a response, so a
+  document was refused when its value was not an object. A Responses Object
+  with nothing but such fields is refused now.
+
 ## 0.22.0 — 2026-12-30
 
 - **Added.** `encoding: {style: deepObject}` of an

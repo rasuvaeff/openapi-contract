@@ -53,6 +53,7 @@ use Rasuvaeff\OpenApiContract\Internal\Response\SelectedResponse;
  *     content?: array<string, array<string, mixed>>,
  *     specPointer: non-empty-string,
  *     description?: string,
+ *     deprecated?: bool,
  *     example?: mixed,
  *     examples?: array<string, mixed>,
  * }
@@ -100,7 +101,8 @@ final readonly class Operation
      * @param CompiledRequestBody $requestBody the resolved Request Body
      *        Object; empty when the operation declares none (or when OAS 3.0
      *        tells consumers to ignore it)
-     * @param CompiledResponses $responses the resolved Responses Object
+     * @param CompiledResponses $responses the resolved Responses Object;
+     *        empty when a 3.1 or 3.2 operation declares none
      * @param list<array<string, list<string>>> $security
      * @param list<array{scheme: null|non-empty-string, host: null|non-empty-string, port: null|int, base: non-empty-string}> $servers
      *        Full effective server model (operation > path > root precedence,
@@ -120,6 +122,10 @@ final readonly class Operation
      * @param ?string $summary the declared `summary`; an annotation, never validated
      * @param ?string $description the declared `description`; an annotation, never validated
      * @param list<string> $tags the declared `tags`; an annotation, never validated
+     * @param bool $deprecated whether the operation declares `deprecated: true`; an annotation, never validated
+     * @param array<string, mixed> $extensions the `x-*` fields of the
+     *        Operation Object as written, a `$ref` inside one included; those
+     *        of its Path Item are not among them
      *
      * @api append-only: a minor release may add a defaulted parameter at the
      *      end; construct with named arguments.
@@ -139,6 +145,8 @@ final readonly class Operation
         public ?string $summary = null,
         public ?string $description = null,
         public array $tags = [],
+        public bool $deprecated = false,
+        public array $extensions = [],
     ) {}
 
     /**
