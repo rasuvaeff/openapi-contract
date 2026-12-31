@@ -14,6 +14,7 @@ use Rasuvaeff\OpenApiContract\Internal\Validation\RequestValidator;
 use Rasuvaeff\OpenApiContract\Internal\Validation\ResponseValidator;
 use Rasuvaeff\OpenApiContract\Internal\Validation\SchemaBranches;
 use Rasuvaeff\OpenApiContract\Internal\Validation\WireTypes;
+use Rasuvaeff\OpenApiContract\SchemaDialect;
 use Rasuvaeff\OpenApiContract\ValidationResult;
 use Rasuvaeff\OpenApiContract\Violation;
 use Testo\Assert;
@@ -126,6 +127,24 @@ final class WireTypesTest
 
         Assert::same($this->failures($contract->validateRequest($request('5'))), []);
         Assert::same($this->failures($contract->validateRequest($request('x'))), ['request.body.decode']);
+    }
+
+    /** @param array<string, mixed> $media */
+    #[DataProvider('positionalProvider')]
+    public function aPartReadByPositionFollowsTheReferencesOfItsSchema(array $media): void
+    {
+        $body = "--b\r\n\r\n1\r\n--b\r\n\r\nnull\r\n--b--\r\n";
+
+        Assert::same((new MultipartBodyDecoder())->decodeList($body, 'multipart/mixed; boundary=b', $media, SchemaDialect::OpenApi32), [1, null]);
+    }
+
+    public static function positionalProvider(): iterable
+    {
+        $member = ['anyOf' => [['$ref' => '#/$defs/n'], self::NULL]];
+        $definitions = ['$defs' => ['n' => self::INT]];
+
+        yield 'schema' => [['schema' => ['type' => 'array', 'items' => $member] + $definitions]];
+        yield 'itemSchema' => [['itemSchema' => $member + $definitions]];
     }
 
     /**
