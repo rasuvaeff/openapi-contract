@@ -345,6 +345,22 @@ integer. A leaf given twice is `request.parameter.duplicate`; a name that is
 both a value and a container, malformed brackets and more than 64 levels are
 `request.parameter.serialization`.
 
+#### Types of a value on the wire
+
+Text is typed by the `type` of its schema. A schema without one is read through
+its `$ref`, `allOf`, `anyOf` and `oneOf`, so `?limit=5` is an integer under
+`anyOf: [{type: integer}, {type: "null"}]`. This holds for parameters, response
+and part headers, form properties and text parts, and for the items and members
+inside them.
+
+- Alternatives that are all lists (or `null`) make the value a list. Where a
+  single value is admitted beside a list, or the schema is a composed object,
+  the text is read as a single value; declare the `type` to have it read
+  otherwise.
+- The narrower reading wins, as above: text that reads as a number is never
+  tried as a string too, so a string alternative for digits only does not
+  accept them beside a stricter number.
+
 ### Security schemes
 
 ```php

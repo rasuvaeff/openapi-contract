@@ -31,6 +31,7 @@ final readonly class FormUrlencodedBodyDecoder
         }
 
         $pairs = $this->pairs($body);
+        $types = WireTypes::of($schema);
         $properties = $this->values->properties($schema);
         $consumed = [];
         /** @var array<string, mixed> $result */
@@ -39,7 +40,7 @@ final readonly class FormUrlencodedBodyDecoder
             $configuration = $this->encoding($encoding[$name] ?? null, $name);
             $explode = $configuration['explode'];
             $deep = $configuration['style'] === 'deepObject';
-            $kind = $this->values->kind($property);
+            $kind = $types->kind($property);
             $names = [$name];
             if (!$deep && $configuration['contentType'] === null && $kind === ParameterKind::Object && $explode) {
                 $names = array_keys($this->values->properties($property));
@@ -75,7 +76,7 @@ final readonly class FormUrlencodedBodyDecoder
                     explode: $explode,
                     kind: $kind,
                 );
-                $result[$name] = $this->values->coerce($parsed, $property);
+                $result[$name] = $types->coerce($parsed, $property);
             } catch (InvalidContract $exception) {
                 // The document, not the body: see RequestValidator::validate().
                 throw $exception;
@@ -93,7 +94,7 @@ final readonly class FormUrlencodedBodyDecoder
             if (isset($consumed[$index])) {
                 continue;
             }
-            $value = $this->values->scalar($pair['value'], $additional);
+            $value = $types->scalar($pair['value'], $additional);
             if (!array_key_exists($pair['name'], $result)) {
                 $result[$pair['name']] = $value;
                 continue;

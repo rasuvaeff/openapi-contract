@@ -14,6 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   3.2, where the field is optional. Its requests are validated, and every
   response is `response.status.mismatch`. OpenAPI 3.0 requires the field and
   such a document is still refused.
+- **Fixed.** The type of a value was read from the schema's own `type` alone, so
+  `?limit=5` was refused under `anyOf: [{type: integer}, {type: "null"}]` or
+  `allOf: [{type: integer}]`. It is found through `$ref`, `allOf`, `anyOf` and
+  `oneOf` now: in parameters, response and part headers, form properties, text
+  parts, and in the items of a list. A schema whose alternatives are all lists
+  (or `null`) is read as a list.
+- **Fixed.** The members of an object in a `form` or `simple` parameter are typed
+  by `additionalProperties` and `patternProperties`, not by `properties` only.
+- **Changed.** With the fix above, text that reads as a number, a boolean or
+  `null` is one wherever an alternative admits it, as under
+  `type: [string, integer]`. `5` used to pass
+  `anyOf: [{type: string, minLength: 1}, {type: integer, maximum: 3}]` as a
+  string and is refused now.
 - **Fixed.** A header of a multipart part declared with `schema: false` passed
   under OpenAPI 3.0 and 3.1. It is `request.body.decode` now, as under 3.2.
 - **Fixed.** An `x-*` field of a Responses Object was read as a response, so a

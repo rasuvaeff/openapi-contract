@@ -36,6 +36,7 @@ final readonly class MultipartBodyDecoder
         if ($this->values->kind($schema) !== ParameterKind::Object) {
             throw new BodyDecodingFailed('Multipart request bodies require an object schema');
         }
+        $types = WireTypes::of($schema);
         $properties = $this->values->properties($schema);
         /** @var array<string, mixed> $result */
         $result = [];
@@ -44,12 +45,9 @@ final readonly class MultipartBodyDecoder
             $property = $properties[$name] ?? $this->additionalSchema($schema);
             $configuration = $this->encoding($encoding[$name] ?? null, $name);
             $this->partHeaders($configuration['headers'], $part['headers'], $name, $dialect);
-            $value = $this->partValue($part['body'], $part['headers'], $property, $configuration['contentType'], $name);
+            $value = $this->partValue($part['body'], $part['headers'], $property, $configuration['contentType'], $name, $types);
 
-            if ($this->values->kind($property) === ParameterKind::List) {
-                /** @var mixed $itemsValue */
-                $itemsValue = $property['items'] ?? null;
-                $items = $this->values->schema($itemsValue) ?? [];
+            if ($types->kind($property) === ParameterKind::List) {
                 // `explode: false` puts the whole array in one part as a
                 // comma-separated list; the exploded form repeats the part.
                 if (!$configuration['explode'] && is_string($value)) {
@@ -59,7 +57,7 @@ final readonly class MultipartBodyDecoder
                 /** @var list<mixed> $list */
                 $list = is_array($result[$name] ?? null) ? $result[$name] : [];
                 foreach (array_keys($values) as $index) {
-                    $list[] = $this->partItem($values[$index] ?? null, $items);
+                    $list[] = $this->partItem($values[$index] ?? null, $types->child($property, count($list), list: true), $types);
                 }
                 $result[$name] = $list;
                 continue;
@@ -67,7 +65,7 @@ final readonly class MultipartBodyDecoder
             if (array_key_exists($name, $result)) {
                 throw new BodyDecodingFailed(sprintf('Multipart property "%s" occurs more than once', $name));
             }
-            $result[$name] = is_string($value) ? $this->values->scalar($value, $property) : $value;
+            $result[$name] = is_string($value) ? $types->scalar($value, $property) : $value;
         }
 
         return (object) $result;
@@ -87,6 +85,7 @@ final readonly class MultipartBodyDecoder
         $boundary = $this->boundary($contentType);
         $start = strpos("\r\n" . $body, "\r\n--" . $boundary . "\r\n");
         $schema = $this->members($media, 'schema');
+        $types = WireTypes::of($this->values->schema($media['schema'] ?? $media['itemSchema'] ?? null) ?? []);
         $prefixItems = $this->members($schema, 'prefixItems');
         $prefixEncoding = $this->members($media, 'prefixEncoding');
         $items = [];
@@ -98,9 +97,9 @@ final readonly class MultipartBodyDecoder
             $configuration = $this->encoding(is_array($encoding) && $encoding !== [] ? ['style' => 'form'] + array_intersect_key($encoding, ['contentType' => true, 'headers' => true]) : null, $label);
             $this->partHeaders($configuration['headers'], $part['headers'], $label, $dialect);
             $member = $this->values->schema($prefixItems[$index] ?? $schema['items'] ?? $media['itemSchema'] ?? null) ?? [];
-            $value = $this->partValue($part['body'], $part['headers'], $member, $configuration['contentType'] ?? '*/*', $label);
+            $value = $this->partValue($part['body'], $part['headers'], $member, $configuration['contentType'] ?? '*/*', $label, $types);
             /** @psalm-var mixed */
-            $items[] = is_string($value) && !MediaType::isJson($part['headers']['content-type'] ?? 'text/plain') ? $this->values->scalar($value, $member) : $value;
+            $items[] = is_string($value) && !MediaType::isJson($part['headers']['content-type'] ?? 'text/plain') ? $types->scalar($value, $member) : $value;
         }
 
         return $items;
@@ -128,9 +127,9 @@ final readonly class MultipartBodyDecoder
      * @param array<string, mixed> $schema
      * @return null|bool|int|float|string|array<array-key, mixed>|\stdClass
      */
-    private function partItem(mixed $value, array $schema): bool|int|float|string|array|\stdClass|null
+    private function partItem(mixed $value, array $schema, WireTypes $types): bool|int|float|string|array|\stdClass|null
     {
-        return is_string($value) ? $this->values->scalar($value, $schema) : match (true) {
+        return is_string($value) ? $types->scalar($value, $schema) : match (true) {
             is_int($value), is_float($value), is_bool($value), is_array($value), $value instanceof \stdClass, $value === null => $value,
             default => throw new BodyDecodingFailed('Multipart array property contains an unsupported value'),
         };
@@ -246,10 +245,10 @@ final readonly class MultipartBodyDecoder
      * @param array<string, string> $headers
      * @param array<string, mixed> $schema
      */
-    private function partValue(string $body, array $headers, array $schema, ?string $declaredContentType, string $name): string|int|float|bool|array|\stdClass|null
+    private function partValue(string $body, array $headers, array $schema, ?string $declaredContentType, string $name, WireTypes $types): string|int|float|bool|array|\stdClass|null
     {
         $actual = MediaType::normalize($headers['content-type'] ?? 'text/plain');
-        $expected = $declaredContentType ?? $this->defaultContentType($schema);
+        $expected = $declaredContentType ?? $this->defaultContentType($schema, $types);
         $matches = array_filter(array_map(trim(...), explode(',', strtolower($expected))), fn(string $type): bool => MediaType::matches($type, $actual));
         if ($matches === []) {
             throw new BodyDecodingFailed(sprintf('Multipart property "%s" has content type "%s", expected "%s"', $name, $actual, $expected));
@@ -275,12 +274,10 @@ final readonly class MultipartBodyDecoder
      *
      * @param array<string, mixed> $schema
      */
-    private function defaultContentType(array $schema): string
+    private function defaultContentType(array $schema, WireTypes $types): string
     {
-        if ($this->values->kind($schema) === ParameterKind::List) {
-            /** @var mixed $itemsValue */
-            $itemsValue = $schema['items'] ?? null;
-            $schema = $this->values->schema($itemsValue) ?? [];
+        if ($types->kind($schema) === ParameterKind::List) {
+            $schema = $types->child($schema, 0, list: true);
         }
         if ($this->values->kind($schema) !== ParameterKind::Scalar) {
             return 'application/json';
@@ -346,7 +343,8 @@ final readonly class MultipartBodyDecoder
         if (($header['style'] ?? 'simple') !== 'simple') {
             throw new BodyDecodingFailed(sprintf('Multipart property "%s" header "%s" uses an unsupported style', $property, $name));
         }
-        $kind = $this->values->kind($schema);
+        $types = WireTypes::of($schema);
+        $kind = $types->kind($schema);
 
         try {
             $parsed = $this->parameters->parse(
@@ -357,7 +355,7 @@ final readonly class MultipartBodyDecoder
                 kind: $kind,
             );
             /** @var mixed $value */
-            $value = $this->values->coerce($parsed, $schema);
+            $value = $types->coerce($parsed, $schema);
         } catch (InvalidContract $exception) {
             // The document, not the part: see RequestValidator::validate().
             throw $exception;

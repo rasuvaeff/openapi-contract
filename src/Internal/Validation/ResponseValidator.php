@@ -454,7 +454,8 @@ final readonly class ResponseValidator
             )];
         }
 
-        $kind = $this->values->kind($schema);
+        $types = WireTypes::of($schema);
+        $kind = $types->kind($schema);
         if ($kind !== ParameterKind::Scalar) {
             $wire = $this->parameters->withoutHeaderWhitespace($wire);
         }
@@ -466,7 +467,7 @@ final readonly class ResponseValidator
                 ? $this->cookies($lines, $kind, $explode)
                 : $this->parameters->parse(name: $name, wire: $wire, style: ParameterStyle::Simple, explode: $explode, kind: $kind);
             /** @var mixed $value */
-            $value = $this->values->coerce($parsed, $schema);
+            $value = $types->coerce($parsed, $schema);
         } catch (InvalidContract $exception) {
             // A declaration this package cannot read is the document's defect,
             // not the response's; `InvalidContract` extends

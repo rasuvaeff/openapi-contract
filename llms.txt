@@ -297,6 +297,11 @@ API reference:
   (`-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?`, anchored): `.5`, `5.`,
   ` 5`, `5\n`, `+5`, `0x1A` stay strings and fail the schema; an integer past
   PHP's range is a float of the same magnitude, not a saturated int.
+- Text (parameters, response/part headers, form properties, text parts) is typed
+  by its schema's `type`; without one, through `$ref`/`allOf`/`anyOf`/`oneOf`
+  (`?limit=5` is an integer under `anyOf: [integer, null]`). The narrower reading
+  wins. All alternatives lists (or null) → a list; a list beside a scalar, or a
+  composed object → read as a single value, declare `type` instead.
 - `style: deepObject` (query parameter, `encoding` of an urlencoded property)
   is read as PHP reads brackets: `f[a][b]=1` nests, `f[]=x`/`f[0]=x` is a list
   (indices with a gap, or a schema admitting an object and no list → object),

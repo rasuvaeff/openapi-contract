@@ -7,6 +7,7 @@ namespace Rasuvaeff\OpenApiContract\Tests;
 use Rasuvaeff\OpenApiContract\Internal\Validation\BodyDecodingFailed;
 use Rasuvaeff\OpenApiContract\Internal\Validation\FormUrlencodedBodyDecoder;
 use Rasuvaeff\OpenApiContract\Internal\Validation\SchemaValueDecoder;
+use Rasuvaeff\OpenApiContract\Internal\Validation\WireTypes;
 use Rasuvaeff\OpenApiContract\InvalidContract;
 use Rasuvaeff\OpenApiContract\Tests\Support\Refusal;
 use Testo\Assert;
@@ -17,6 +18,7 @@ use Testo\Test;
 #[Test]
 #[Covers(FormUrlencodedBodyDecoder::class)]
 #[Covers(SchemaValueDecoder::class)]
+#[Covers(WireTypes::class)]
 final class FormUrlencodedBodyDecoderTest
 {
     /**
@@ -138,8 +140,5 @@ final class FormUrlencodedBodyDecoderTest
         yield 'properties that are not a map' => [static fn(SchemaValueDecoder $decoder): mixed => $decoder->properties(['properties' => 'x']), ['ok', []]];
         yield 'no properties' => [static fn(SchemaValueDecoder $decoder): mixed => $decoder->properties([]), ['ok', []]];
         yield 'a null property is skipped and the ones after it are read' => [static fn(SchemaValueDecoder $decoder): mixed => $decoder->properties(['properties' => ['a' => null, 'b' => ['type' => 'integer'], 'c' => true]]), ['ok', ['b' => ['type' => 'integer'], 'c' => []]]];
-        yield 'an object value skips what is not a string and goes on' => [static fn(SchemaValueDecoder $decoder): mixed => (array) $decoder->coerce(['a' => 'x', 'b' => ['y'], 'c' => '3'], ['properties' => ['c' => ['type' => 'integer']]]), ['ok', ['a' => 'x', 'c' => 3]]];
-        yield 'a list value read by its items' => [static fn(SchemaValueDecoder $decoder): mixed => $decoder->coerce(['1', '2'], ['items' => ['type' => 'integer']]), ['ok', [1, 2]]];
-        yield 'a scalar value' => [static fn(SchemaValueDecoder $decoder): mixed => $decoder->coerce('true', ['type' => 'boolean']), ['ok', true]];
     }
 }

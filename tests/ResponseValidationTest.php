@@ -16,6 +16,7 @@ use Rasuvaeff\OpenApiContract\Internal\Validation\MessageReading;
 use Rasuvaeff\OpenApiContract\Internal\Validation\OpaqueBodyVerdict;
 use Rasuvaeff\OpenApiContract\Internal\Validation\ResponseValidator;
 use Rasuvaeff\OpenApiContract\Internal\Validation\SchemaValueDecoder;
+use Rasuvaeff\OpenApiContract\Internal\Validation\WireTypes;
 use Rasuvaeff\OpenApiContract\InvalidContract;
 use Rasuvaeff\OpenApiContract\Limits;
 use Rasuvaeff\OpenApiContract\Violation;
@@ -37,6 +38,7 @@ use function Rasuvaeff\Understudy\when;
 #[Covers(MessageBodyUnreadable::class)]
 #[Covers(OpaqueBodyVerdict::class)]
 #[Covers(SchemaValueDecoder::class)]
+#[Covers(WireTypes::class)]
 final class ResponseValidationTest
 {
     public function validatesSelectedResponseAndPreservesBodyPosition(): void

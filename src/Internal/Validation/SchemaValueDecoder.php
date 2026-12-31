@@ -50,39 +50,6 @@ final readonly class SchemaValueDecoder
     }
 
     /**
-     * @param string|list<string>|array<string, mixed> $value
-     * @param array<string, mixed> $schema
-     */
-    public function coerce(string|array $value, array $schema): string|int|float|bool|array|object|null
-    {
-        if (is_string($value)) {
-            return $this->scalar($value, $schema);
-        }
-        if (array_is_list($value)) {
-            /** @var mixed $itemsValue */
-            $itemsValue = $schema['items'] ?? null;
-            $items = $this->schema($itemsValue) ?? [];
-
-            return array_map(fn(string $item): mixed => $this->scalar($item, $items), $value);
-        }
-        /** @var mixed $propertiesValue */
-        $propertiesValue = $schema['properties'] ?? null;
-        $properties = is_array($propertiesValue) ? $propertiesValue : [];
-        $result = [];
-        foreach ($value as $key => $item) {
-            if (!is_string($item)) {
-                continue;
-            }
-            /** @var mixed $propertyValue */
-            $propertyValue = $properties[$key] ?? null;
-            $property = $this->schema($propertyValue) ?? [];
-            $result[$key] = $this->scalar($item, $property);
-        }
-
-        return (object) $result;
-    }
-
-    /**
      * The Schema Object a value carries, or `null` when it carries none of
      * the shape this decoder reads. A boolean schema is a schema — it just
      * has no keywords to decode with, and the backend enforces it — so it

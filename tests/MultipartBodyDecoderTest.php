@@ -6,6 +6,7 @@ namespace Rasuvaeff\OpenApiContract\Tests;
 
 use Rasuvaeff\OpenApiContract\Internal\Validation\BodyDecodingFailed;
 use Rasuvaeff\OpenApiContract\Internal\Validation\MultipartBodyDecoder;
+use Rasuvaeff\OpenApiContract\Internal\Validation\WireTypes;
 use Rasuvaeff\OpenApiContract\InvalidContract;
 use Rasuvaeff\OpenApiContract\SchemaDialect;
 use Rasuvaeff\OpenApiContract\Tests\Support\Refusal;
@@ -16,6 +17,7 @@ use Testo\Test;
 
 #[Test]
 #[Covers(MultipartBodyDecoder::class)]
+#[Covers(WireTypes::class)]
 final class MultipartBodyDecoderTest
 {
     private const string TYPE = 'multipart/form-data; boundary=bnd';
